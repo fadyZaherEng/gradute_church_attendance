@@ -1,0 +1,228 @@
+{
+  "@@locale": "en",
+  "appTitle": "Attendance Check-In",
+  "appSubtitle": "Youth & Graduates Attendance System",
+  "churchTagline": "Graduates Meeting",
+  "loading": "Loading...",
+  "dashboardTitle": "Dashboard",
+  "fridayMeeting": "Friday Meeting",
+  "totalAttendance": "Total Attendance",
+  "universityStudents": "University",
+  "graduates": "Graduates",
+  "quickActions": "Quick Actions",
+  "scanQr": "Scan QR",
+  "manualCheckin": "Manual Entry",
+  "addMember": "Add Member",
+  "recentlyRegistered": "Recently Checked In",
+  "noRegisteredYet": "No check-ins yet",
+  "unknown": "Unknown",
+  "university": "University Student",
+  "graduate": "Graduate",
+  "navHome": "Home",
+  "navMeetings": "Meetings",
+  "navScan": "Scan",
+  "navReports": "Reports",
+  "navSettings": "Settings",
+  "language": "Language",
+  "arabic": "العربية",
+  "english": "English",
+  "switchLanguage": "Switch Language",
+  "shortSwitchLabel": "ع",
+  "settings": "Settings",
+  "save": "Save",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "edit": "Edit",
+  "search": "Search",
+  "close": "Close",
+  "confirm": "Confirm",
+  "yes": "Yes",
+  "no": "No",
+  "ok": "OK",
+  "done": "Done",
+  "errorWithMessage": "Error: {message}",
+  "@errorWithMessage": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "reportsTitle": "Reports & Statistics",
+  "adminPanelTitle": "Admin Panel",
+  "addMemberTitle": "Add New Member",
+  "manualCheckinTitle": "Manual Check-In",
+  "memberProfileTitle": "Member Profile",
+  "weeklySheetTitle": "Weekly Attendance Sheet",
+  "exportExcel": "Export Excel",
+  "exportPdf": "Export PDF",
+  "present": "Present",
+  "absent": "Absent",
+  "total": "Total",
+  "date": "Date",
+  "name": "Name",
+  "phone": "Phone",
+  "code": "Code",
+  "type": "Category",
+  "notes": "Notes",
+
+  "firstName": "First Name",
+  "firstNameRequired": "Please enter first name",
+  "lastName": "Last Name",
+  "lastNameRequired": "Please enter last name",
+  "phoneWhatsApp": "Phone Number (WhatsApp)",
+  "college": "College / Faculty",
+  "academicYear": "Academic Year",
+  "specialization": "Specialization",
+  "occupation": "Occupation",
+  "dateOfBirth": "Date of Birth",
+  "selectDateOfBirth": "Select date of birth",
+  "saveAndGenerateQr": "Save & Generate QR Code",
+  "memberCodeLabel": "Member Code: {code}",
+  "@memberCodeLabel": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "addAnother": "Add Another",
+
+  "accountsManagementTab": "Accounts",
+  "servantsPermissionsTab": "Permissions",
+  "meetingYouthTab": "Meeting Youth",
+  "addServantTab": "Add Servant",
+  "noAdminAccounts": "No admin accounts found",
+  "roleSuperAdmin": "Super Admin",
+  "roleReceptionist": "Receptionist",
+  "roleDataEntry": "Data Entry",
+  "manageServantsPermissions": "Manage servants permissions",
+  "addYouthToMeeting": "Add Youth to Meeting",
+  "importingYouthList": "Importing youth list...",
+  "importYouthExcel": "Import Youth List (Excel)",
+  "servantName": "Servant Name",
+  "username": "Username",
+  "password": "Password",
+  "role": "Role",
+  "addingAccount": "Adding account...",
+  "addServantAccount": "Add Servant Account",
+
+  "searchByNameCodePhone": "Search by name, code, or phone",
+  "searchByNameOrCode": "Search by name or code",
+  "noMembersOfType": "No {memberType} members found",
+  "@noMembersOfType": {
+    "placeholders": {
+      "memberType": {
+        "type": "String"
+      }
+    }
+  },
+  "noResults": "No results found",
+  "codeLabel": "Code: {code}",
+  "@codeLabel": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "register": "Check In",
+  "checkInSuccessTitle": "Checked In Successfully",
+  "checkInSuccessMessage": "{name} has been checked in\n{memberType}",
+  "@checkInSuccessMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "memberType": {
+        "type": "String"
+      }
+    }
+  },
+
+  "unableToOpenWhatsApp": "Unable to open WhatsApp",
+  "memberQrCode": "Member QR Code",
+  "birthDate": "Birthday",
+  "collegeValue": "College: {value}",
+  "@collegeValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "academicYearValue": "Year: {value}",
+  "@academicYearValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "specializationValue": "Specialization: {value}",
+  "@specializationValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "occupationValue": "Occupation: {value}",
+  "@occupationValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "attendanceSummary": "Attendance Summary",
+  "attendancePercentage": "Attendance Rate",
+  "consecutiveAbsences": "Consecutive Absences",
+  "actions": "Actions",
+  "shareQrWhatsApp": "Share QR Code via WhatsApp",
+  "contactForFollowUp": "Contact for Follow-Up",
+  "resendMembershipCard": "Resend Membership Card",
+  "recentMeetingsLog": "Recent Meetings Log",
+  "noAttendanceHistory": "No attendance records yet",
+
+  "exportingExcel": "Exporting Excel file...",
+  "exportingPdf": "Exporting PDF file...",
+  "selectPeriodOrMeeting": "Select Period / Meeting",
+  "selectDateRangeHint": "Select date from - to",
+  "averageAttendance": "Average Attendance",
+  "categoryDistribution": "Category Distribution",
+  "exportData": "Export Data",
+  "exportAbsenceExcel": "Export Absence List (Excel)",
+  "exportFullReportPdf": "Export Full Report (PDF)",
+  "backupTitle": "Backup",
+  "backupDescription": "Create regular backups of the members database to prevent data loss.",
+  "creatingBackup": "Creating backup...",
+  "createBackup": "Create Backup",
+  "alertsTitle": "Follow-Up Alerts",
+  "alertsDescription": "Configure automatic follow-up alerts (e.g., notify after 2 consecutive absences).",
+  "openingAlertSettings": "Opening alert settings...",
+  "alertSettings": "Alert Settings",
+
+  "selectPeriod": "Select period",
+  "noMembers": "No members found",
+  "youthColumn": "Youth",
+  "scanQrHint": "Point the camera at the member QR code",
+  "memberNotFound": "No member found with code: {code}",
+  "@memberNotFound": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "alreadyCheckedInToday": "{name} is already checked in today",
+  "@alreadyCheckedInToday": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "toggleFlash": "Toggle Flash",
+  "switchCamera": "Switch Camera"
+}
