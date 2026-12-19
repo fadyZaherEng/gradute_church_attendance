@@ -7,6 +7,8 @@ import '../blocs/member/member_bloc.dart';
 import '../l10n/l10n_extension.dart';
 import '../models/attendance.dart';
 import '../models/member.dart';
+import '../utils/meeting_date_utils.dart';
+import 'code_checkin_screen.dart';
 
 class QrScannerScreen extends StatefulWidget {
   const QrScannerScreen({super.key});
@@ -70,15 +72,16 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
       return;
     }
 
-    final today = DateTime.now();
-    final alreadyCheckedIn = attendanceState is AttendanceLoaded &&
-        attendanceState.attendanceList.any(
-          (a) =>
-              a.memberId == matchedMember!.id &&
-              a.checkInTime.year == today.year &&
-              a.checkInTime.month == today.month &&
-              a.checkInTime.day == today.day,
-        );
+    final now = DateTime.now();
+    final currentFriday = MeetingDateUtils.getFridayForDate(now);
+    final alreadyCheckedIn = attendanceState is AttendanceLoaded
+        ? attendanceState.attendanceList.any(
+            (a) =>
+                a.memberId == matchedMember!.id &&
+                MeetingDateUtils.isSameMeetingWeek(
+                    a.checkInTime, currentFriday),
+          )
+        : AttendanceBloc.isCheckedInOnDate(matchedMember.id, currentFriday);
 
     if (alreadyCheckedIn) {
       await _showInfoDialog(
@@ -92,10 +95,16 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
     }
 
     final attendance = Attendance(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      id: now.millisecondsSinceEpoch.toString(),
       memberId: matchedMember.id,
-      meetingId: '${today.year}-${today.month}-${today.day}',
-      checkInTime: today,
+      meetingId: MeetingDateUtils.meetingIdForDate(currentFriday),
+      checkInTime: DateTime(
+        currentFriday.year,
+        currentFriday.month,
+        currentFriday.day,
+        now.hour,
+        now.minute,
+      ),
       method: AttendanceMethod.qrCode,
     );
 
@@ -147,6 +156,18 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
       appBar: AppBar(
         title: Text(l10n.scanQr),
         actions: [
+          IconButton(
+            tooltip: l10n.codeCheckin,
+            icon: const Icon(Icons.pin_rounded),
+            onPressed: () {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const CodeCheckinScreen(),
+                ),
+              );
+            },
+          ),
           IconButton(
             tooltip: l10n.toggleFlash,
             icon: const Icon(Icons.flash_on),

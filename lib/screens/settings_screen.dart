@@ -3,7 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../blocs/locale/locale_cubit.dart';
 import '../l10n/l10n_extension.dart';
+import '../services/hive_service.dart';
+import '../theme/app_theme.dart';
 import 'admin_panel_screen.dart';
+import 'login_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -52,7 +55,7 @@ class SettingsScreen extends StatelessWidget {
                           l10n.appSubtitle,
                           style:
                               Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: Colors.grey[600],
+                                    color: AppColors.textSecondary,
                                   ),
                         ),
                       ],
@@ -105,12 +108,26 @@ class SettingsScreen extends StatelessWidget {
           // Admin Panel Shortcut
           Card(
             child: ListTile(
-              leading: Icon(
-                Icons.admin_panel_settings,
-                color: Theme.of(context).colorScheme.primary,
+              leading: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.admin_panel_settings_rounded,
+                  color: AppColors.primary,
+                ),
               ),
-              title: Text(l10n.adminPanelTitle),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+              title: Text(
+                l10n.adminPanelTitle,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              trailing: const Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 16,
+                color: AppColors.textMuted,
+              ),
               onTap: () {
                 Navigator.push(
                   context,
@@ -120,6 +137,76 @@ class SettingsScreen extends StatelessWidget {
                 );
               },
             ),
+          ),
+          const SizedBox(height: 16),
+
+          // Logout Button
+          Card(
+            child: ListTile(
+              leading: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.dangerSoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.logout_rounded,
+                  color: AppColors.danger,
+                ),
+              ),
+              title: Text(
+                l10n.logout,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.danger,
+                ),
+              ),
+              onTap: () => _confirmLogout(context),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _confirmLogout(BuildContext context) {
+    final l10n = context.l10n;
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(
+          Icons.logout_rounded,
+          color: AppColors.danger,
+          size: 40,
+        ),
+        title: Text(l10n.logout),
+        content: Text(
+          l10n.logoutConfirm,
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.cancel),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              Navigator.pop(dialogContext);
+              try {
+                await HiveService.settingsBox
+                    .put(LoginScreen.rememberMeKey, false);
+              } catch (_) {}
+              if (!context.mounted) return;
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(builder: (context) => const LoginScreen()),
+                (route) => false,
+              );
+            },
+            child: Text(l10n.logout),
           ),
         ],
       ),

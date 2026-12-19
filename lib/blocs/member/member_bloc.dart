@@ -12,6 +12,7 @@ class MemberBloc extends Bloc<MemberEvent, MemberState> {
     on<AddMember>(_onAddMember);
     on<UpdateMember>(_onUpdateMember);
     on<DeleteMember>(_onDeleteMember);
+    on<DeleteAllMembers>(_onDeleteAllMembers);
     on<SearchMembers>(_onSearchMembers);
   }
 
@@ -51,8 +52,26 @@ class MemberBloc extends Bloc<MemberEvent, MemberState> {
       DeleteMember event, Emitter<MemberState> emit) async {
     try {
       await HiveService.membersBox.delete(event.memberId);
+      final attendanceKeys = HiveService.attendanceBox.keys.where((key) {
+        final a = HiveService.attendanceBox.get(key);
+        return a != null && a.memberId == event.memberId;
+      }).toList();
+      for (final key in attendanceKeys) {
+        await HiveService.attendanceBox.delete(key);
+      }
       final members = HiveService.membersBox.values.toList();
       emit(MemberLoaded(members: members));
+    } catch (e) {
+      emit(MemberError(message: e.toString()));
+    }
+  }
+
+  Future<void> _onDeleteAllMembers(
+      DeleteAllMembers event, Emitter<MemberState> emit) async {
+    try {
+      await HiveService.membersBox.clear();
+      await HiveService.attendanceBox.clear();
+      emit(const MemberLoaded(members: []));
     } catch (e) {
       emit(MemberError(message: e.toString()));
     }

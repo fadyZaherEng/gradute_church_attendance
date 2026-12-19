@@ -6,6 +6,7 @@ import 'package:lottie/lottie.dart';
 
 import '../l10n/l10n_extension.dart';
 import 'dashboard_screen.dart';
+import 'login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -115,11 +116,13 @@ class _SplashScreenState extends State<SplashScreen>
   void _navigateToHome() {
     Future.delayed(const Duration(milliseconds: 3200), () {
       if (!mounted) return;
+      final Widget nextScreen = LoginScreen.isRemembered()
+          ? const DashboardScreen()
+          : const LoginScreen();
       Navigator.of(context).pushReplacement(
         PageRouteBuilder(
           transitionDuration: const Duration(milliseconds: 650),
-          pageBuilder: (context, animation, secondaryAnimation) =>
-              const DashboardScreen(),
+          pageBuilder: (context, animation, secondaryAnimation) => nextScreen,
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
             final curved = CurvedAnimation(
               parent: animation,

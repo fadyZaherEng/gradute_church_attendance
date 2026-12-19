@@ -9,6 +9,8 @@ import '../blocs/member/member_bloc.dart';
 import '../l10n/l10n_extension.dart';
 import '../models/attendance.dart';
 import '../models/member.dart';
+import '../theme/app_theme.dart';
+import '../utils/meeting_date_utils.dart';
 
 class MemberProfileScreen extends StatefulWidget {
   final String memberId;
@@ -23,7 +25,10 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   @override
   void initState() {
     super.initState();
-    context.read<AttendanceBloc>().add(LoadAttendanceByMember(widget.memberId));
+    final attendanceState = context.read<AttendanceBloc>().state;
+    if (attendanceState is! AttendanceLoaded) {
+      context.read<AttendanceBloc>().add(LoadAttendance());
+    }
   }
 
   Future<void> _launchWhatsApp(String phone) async {
@@ -38,6 +43,47 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         );
       }
     }
+  }
+
+  void _confirmDeleteMember(Member member) {
+    final l10n = context.l10n;
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(
+          Icons.warning_amber_rounded,
+          color: Colors.red,
+          size: 44,
+        ),
+        title: Text(l10n.deleteMember),
+        content: Text(
+          l10n.deleteMemberConfirm(member.fullName),
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.cancel),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              context.read<MemberBloc>().add(DeleteMember(member.id));
+              context.read<AttendanceBloc>().add(LoadAttendance());
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(l10n.memberDeleted)),
+              );
+              Navigator.pop(context);
+            },
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showQRCode(Member member) {
@@ -81,15 +127,49 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     );
   }
 
-  double _calculateAttendancePercentage(List<Attendance> attendanceList) {
-    if (attendanceList.isEmpty) return 0.0;
-    // TODO: Calculate based on total meetings
-    return attendanceList.length.toDouble();
+  List<DateTime> _getTrackedFridays(
+    Member member,
+    List<Attendance> allAttendance,
+  ) {
+    final latestFriday = MeetingDateUtils.getFridayForDate();
+    var firstFriday = MeetingDateUtils.getFridayForDate(member.createdAt);
+
+    for (final a in allAttendance) {
+      if (a.memberId == member.id) {
+        final f = MeetingDateUtils.getFridayForDate(a.checkInTime);
+        if (f.isBefore(firstFriday)) firstFriday = f;
+      }
+    }
+
+    return MeetingDateUtils.getFridaysInRange(firstFriday, latestFriday)
+        .reversed
+        .toList();
   }
 
-  int _calculateConsecutiveAbsences(List<Attendance> attendanceList) {
-    // TODO: Calculate consecutive absences
-    return 0;
+  double _calculateAttendancePercentage(
+    List<DateTime> fridays,
+    List<Attendance> memberAttendance,
+  ) {
+    if (fridays.isEmpty) return 0.0;
+    final presentCount = fridays
+        .where((f) => memberAttendance
+            .any((a) => MeetingDateUtils.isSameMeetingWeek(a.checkInTime, f)))
+        .length;
+    return (presentCount / fridays.length) * 100;
+  }
+
+  int _calculateConsecutiveAbsences(
+    List<DateTime> fridays,
+    List<Attendance> memberAttendance,
+  ) {
+    var count = 0;
+    for (final f in fridays) {
+      final isPresent = memberAttendance
+          .any((a) => MeetingDateUtils.isSameMeetingWeek(a.checkInTime, f));
+      if (isPresent) break;
+      count++;
+    }
+    return count;
   }
 
   @override
@@ -109,6 +189,20 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                   orElse: () => state.members.first,
                 );
                 _showQRCode(member);
+              }
+            },
+          ),
+          IconButton(
+            tooltip: l10n.deleteMember,
+            icon: const Icon(Icons.delete_outline_rounded, color: Colors.red),
+            onPressed: () {
+              final state = context.read<MemberBloc>().state;
+              if (state is MemberLoaded && state.members.isNotEmpty) {
+                final member = state.members.firstWhere(
+                  (m) => m.id == widget.memberId,
+                  orElse: () => state.members.first,
+                );
+                _confirmDeleteMember(member);
               }
             },
           ),
@@ -137,15 +231,19 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
             return BlocBuilder<AttendanceBloc, AttendanceState>(
               builder: (context, attendanceState) {
-                List<Attendance> attendanceList = [];
-                if (attendanceState is AttendanceLoaded) {
-                  attendanceList = attendanceState.attendanceList;
-                }
+                final allAttendance = attendanceState is AttendanceLoaded
+                    ? attendanceState.attendanceList
+                    : <Attendance>[];
+                final memberAttendance = allAttendance
+                    .where((a) => a.memberId == member.id)
+                    .toList();
+                final trackedFridays =
+                    _getTrackedFridays(member, allAttendance);
 
-                final attendancePercentage =
-                    _calculateAttendancePercentage(attendanceList);
-                final consecutiveAbsences =
-                    _calculateConsecutiveAbsences(attendanceList);
+                final attendancePercentage = _calculateAttendancePercentage(
+                    trackedFridays, memberAttendance);
+                final consecutiveAbsences = _calculateConsecutiveAbsences(
+                    trackedFridays, memberAttendance);
 
                 return SingleChildScrollView(
                   padding: const EdgeInsets.all(16),
@@ -329,7 +427,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      if (attendanceList.isEmpty)
+                      if (trackedFridays.isEmpty)
                         Center(
                           child: Text(l10n.noAttendanceHistory),
                         )
@@ -337,10 +435,18 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                         ListView.builder(
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
-                          itemCount: attendanceList.length,
+                          itemCount: trackedFridays.length,
                           itemBuilder: (context, index) {
-                            final attendance = attendanceList[index];
-                            return _buildAttendanceCard(attendance);
+                            final friday = trackedFridays[index];
+                            Attendance? record;
+                            for (final a in memberAttendance) {
+                              if (MeetingDateUtils.isSameMeetingWeek(
+                                  a.checkInTime, friday)) {
+                                record = a;
+                                break;
+                              }
+                            }
+                            return _buildMeetingStatusCard(friday, record);
                           },
                         ),
                     ],
@@ -445,28 +551,39 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     );
   }
 
-  Widget _buildAttendanceCard(Attendance attendance) {
+  Widget _buildMeetingStatusCard(DateTime friday, Attendance? attendance) {
     final l10n = context.l10n;
-    final dateFormat = DateFormat('yyyy-MM-dd', l10n.localeName);
-    final timeFormat = DateFormat('HH:mm', l10n.localeName);
-    final formattedDate = dateFormat.format(attendance.checkInTime);
-    final formattedTime = timeFormat.format(attendance.checkInTime);
+    final dateFormat = DateFormat('EEEE, yyyy-MM-dd', l10n.localeName);
+    final formattedDate = dateFormat.format(friday);
+    final isPresent = attendance != null;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
-        leading: const CircleAvatar(
-          backgroundColor: Colors.green,
-          child: Icon(Icons.check, color: Colors.white),
+        leading: CircleAvatar(
+          backgroundColor:
+              isPresent ? AppColors.emeraldSoft : AppColors.dangerSoft,
+          child: Icon(
+            isPresent ? Icons.check_rounded : Icons.close_rounded,
+            color: isPresent ? AppColors.emerald : AppColors.danger,
+          ),
         ),
-        title: Text(l10n.present),
-        subtitle: Text('$formattedDate - $formattedTime'),
-        trailing: Icon(
-          attendance.method == AttendanceMethod.qrCode
-              ? Icons.qr_code
-              : Icons.edit,
-          color: Colors.grey[600],
+        title: Text(
+          isPresent ? l10n.present : l10n.absent,
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            color: isPresent ? AppColors.emerald : AppColors.danger,
+          ),
         ),
+        subtitle: Text(formattedDate),
+        trailing: isPresent
+            ? Icon(
+                attendance.method == AttendanceMethod.qrCode
+                    ? Icons.qr_code_rounded
+                    : Icons.edit_rounded,
+                color: AppColors.textMuted,
+              )
+            : null,
       ),
     );
   }

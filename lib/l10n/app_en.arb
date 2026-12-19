@@ -224,5 +224,34 @@
     }
   },
   "toggleFlash": "Toggle Flash",
-  "switchCamera": "Switch Camera"
+  "switchCamera": "Switch Camera",
+  "shareQr": "Share QR Code",
+  "shareQrError": "Unable to share QR code",
+  "deleteMember": "Delete Member",
+  "deleteAllMembers": "Delete All",
+  "deleteMemberConfirm": "Are you sure you want to delete {name} and their attendance records?",
+  "@deleteMemberConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteAllConfirm": "Are you sure you want to delete all members and attendance records? This cannot be undone.",
+  "memberDeleted": "Member deleted",
+  "allMembersDeleted": "All members deleted",
+  "loginTitle": "Admin Login",
+  "loginSubtitle": "Sign in to manage attendance",
+  "usernameRequired": "Please enter username",
+  "passwordRequired": "Please enter password",
+  "rememberMe": "Remember me",
+  "signIn": "Sign In",
+  "invalidCredentials": "Invalid username or password",
+  "logout": "Log Out",
+  "logoutConfirm": "Are you sure you want to log out?",
+  "codeCheckin": "By Code",
+  "codeCheckinTitle": "Check-In by Code",
+  "enterMemberCode": "Enter Member Code",
+  "enterCodeHint": "e.g. 635702",
+  "codeRequired": "Please enter member code"
 }

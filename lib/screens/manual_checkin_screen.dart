@@ -6,6 +6,8 @@ import '../blocs/member/member_bloc.dart';
 import '../l10n/l10n_extension.dart';
 import '../models/attendance.dart';
 import '../models/member.dart';
+import '../utils/meeting_date_utils.dart';
+import 'member_profile_screen.dart';
 
 class ManualCheckinScreen extends StatefulWidget {
   const ManualCheckinScreen({super.key});
@@ -25,6 +27,7 @@ class _ManualCheckinScreenState extends State<ManualCheckinScreen>
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     context.read<MemberBloc>().add(LoadMembers());
+    context.read<AttendanceBloc>().add(LoadAttendance());
   }
 
   @override
@@ -40,6 +43,13 @@ class _ManualCheckinScreenState extends State<ManualCheckinScreen>
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.manualCheckinTitle),
+        actions: [
+          IconButton(
+            tooltip: l10n.deleteAllMembers,
+            icon: const Icon(Icons.delete_sweep_rounded, color: Colors.red),
+            onPressed: _confirmDeleteAllMembers,
+          ),
+        ],
         bottom: TabBar(
           controller: _tabController,
           tabs: [
@@ -179,8 +189,18 @@ class _ManualCheckinScreenState extends State<ManualCheckinScreen>
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => MemberProfileScreen(memberId: member.id),
+            ),
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(16),
         child: Row(
           children: [
             // Avatar
@@ -245,42 +265,207 @@ class _ManualCheckinScreenState extends State<ManualCheckinScreen>
             ),
 
             // Register Button
-            ElevatedButton(
-              onPressed: () {
-                _registerAttendance(member);
+            BlocBuilder<AttendanceBloc, AttendanceState>(
+              builder: (context, attendanceState) {
+                final currentFriday = MeetingDateUtils.getFridayForDate();
+                final alreadyCheckedIn = attendanceState is AttendanceLoaded
+                    ? attendanceState.attendanceList.any(
+                        (a) =>
+                            a.memberId == member.id &&
+                            MeetingDateUtils.isSameMeetingWeek(
+                                a.checkInTime, currentFriday),
+                      )
+                    : AttendanceBloc.isCheckedInOnDate(
+                        member.id, currentFriday);
+
+                if (alreadyCheckedIn) {
+                  return OutlinedButton.icon(
+                    onPressed: () => _showAlreadyCheckedInDialog(member),
+                    icon: const Icon(Icons.check_circle_rounded, size: 18),
+                    label: Text(l10n.present),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.green,
+                      side: const BorderSide(color: Colors.green),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  );
+                }
+
+                return ElevatedButton(
+                  onPressed: () {
+                    _registerAttendance(member);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.green,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: Text(l10n.register),
+                );
               },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.green,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 12,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              child: Text(l10n.register),
+            ),
+            const SizedBox(width: 4),
+            IconButton(
+              tooltip: l10n.deleteMember,
+              icon: const Icon(Icons.delete_outline_rounded, color: Colors.red),
+              onPressed: () => _confirmDeleteMember(member),
             ),
           ],
+        ),
         ),
       ),
     );
   }
 
+  void _confirmDeleteMember(Member member) {
+    final l10n = context.l10n;
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(
+          Icons.warning_amber_rounded,
+          color: Colors.red,
+          size: 44,
+        ),
+        title: Text(l10n.deleteMember),
+        content: Text(
+          l10n.deleteMemberConfirm(member.fullName),
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.cancel),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              context.read<MemberBloc>().add(DeleteMember(member.id));
+              context.read<AttendanceBloc>().add(LoadAttendance());
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(l10n.memberDeleted)),
+              );
+            },
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _confirmDeleteAllMembers() {
+    final memberState = context.read<MemberBloc>().state;
+    if (memberState is! MemberLoaded || memberState.members.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.noMembers)),
+      );
+      return;
+    }
+
+    final l10n = context.l10n;
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(
+          Icons.delete_forever_rounded,
+          color: Colors.red,
+          size: 44,
+        ),
+        title: Text(l10n.deleteAllMembers),
+        content: Text(
+          l10n.deleteAllConfirm,
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.cancel),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              context.read<MemberBloc>().add(DeleteAllMembers());
+              context.read<AttendanceBloc>().add(LoadAttendance());
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(l10n.allMembersDeleted)),
+              );
+            },
+            child: Text(l10n.deleteAllMembers),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _registerAttendance(Member member) {
+    final now = DateTime.now();
+    final currentFriday = MeetingDateUtils.getFridayForDate(now);
+    if (AttendanceBloc.isCheckedInOnDate(member.id, currentFriday)) {
+      _showAlreadyCheckedInDialog(member);
+      return;
+    }
+
     final attendance = Attendance(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      id: now.millisecondsSinceEpoch.toString(),
       memberId: member.id,
-      meetingId: DateTime.now()
-          .millisecondsSinceEpoch
-          .toString(), // TODO: Use actual meeting ID
-      checkInTime: DateTime.now(),
+      meetingId: MeetingDateUtils.meetingIdForDate(currentFriday),
+      checkInTime: DateTime(
+        currentFriday.year,
+        currentFriday.month,
+        currentFriday.day,
+        now.hour,
+        now.minute,
+      ),
       method: AttendanceMethod.manual,
     );
 
     context.read<AttendanceBloc>().add(AddAttendance(attendance));
     _showAttendanceSuccessDialog(member);
+  }
+
+  void _showAlreadyCheckedInDialog(Member member) {
+    final l10n = context.l10n;
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: const Icon(
+          Icons.info_outline,
+          color: Colors.orange,
+          size: 48,
+        ),
+        title: Text(l10n.present),
+        content: Text(
+          l10n.alreadyCheckedInToday(member.fullName),
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.ok),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showAttendanceSuccessDialog(Member member) {

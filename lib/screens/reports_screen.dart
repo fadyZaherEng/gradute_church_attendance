@@ -7,6 +7,7 @@ import '../blocs/member/member_bloc.dart';
 import '../l10n/l10n_extension.dart';
 import '../models/attendance.dart';
 import '../models/member.dart';
+import '../utils/meeting_date_utils.dart';
 
 class ReportsScreen extends StatefulWidget {
   const ReportsScreen({super.key});
@@ -26,29 +27,36 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   void _initializeDefaultDateRange() {
-    final now = DateTime.now();
+    final latestFriday = MeetingDateUtils.getFridayForDate();
+    final firstOfMonth = DateTime(latestFriday.year, latestFriday.month, 1);
+    final monthFridays =
+        MeetingDateUtils.getFridaysInRange(firstOfMonth, latestFriday);
     setState(() {
-      _startDate = DateTime(now.year, now.month, 1);
-      _endDate = now;
+      _startDate = monthFridays.isNotEmpty ? monthFridays.first : latestFriday;
+      _endDate = latestFriday;
     });
   }
 
   Future<void> _selectDateRange() async {
+    final latestFriday = MeetingDateUtils.getFridayForDate();
     final picked = await showDateRangePicker(
       context: context,
       firstDate: DateTime(2020),
-      lastDate: DateTime.now(),
+      lastDate: latestFriday.add(const Duration(days: 6)),
       initialDateRange: DateTimeRange(
-        start: _startDate ?? DateTime.now(),
-        end: _endDate ?? DateTime.now(),
+        start: _startDate ?? latestFriday,
+        end: _endDate ?? latestFriday,
       ),
       locale: Localizations.localeOf(context),
     );
 
     if (picked != null) {
       setState(() {
-        _startDate = picked.start;
-        _endDate = picked.end;
+        _startDate = MeetingDateUtils.getFridayForDate(picked.start);
+        _endDate = MeetingDateUtils.getFridayForDate(picked.end);
+        if (_startDate!.isAfter(_endDate!)) {
+          _startDate = _endDate;
+        }
       });
     }
   }

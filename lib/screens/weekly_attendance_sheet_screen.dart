@@ -7,6 +7,9 @@ import '../blocs/member/member_bloc.dart';
 import '../l10n/l10n_extension.dart';
 import '../models/attendance.dart';
 import '../models/member.dart';
+import '../theme/app_theme.dart';
+import '../utils/meeting_date_utils.dart';
+import 'member_profile_screen.dart';
 
 class WeeklyAttendanceSheetScreen extends StatefulWidget {
   const WeeklyAttendanceSheetScreen({super.key});
@@ -31,49 +34,49 @@ class _WeeklyAttendanceSheetScreenState
     context.read<AttendanceBloc>().add(LoadAttendance());
   }
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   void _initializeDefaultDateRange() {
-    final now = DateTime.now();
-    setState(() {
-      _startDate = DateTime(now.year, now.month, 1);
-      _endDate = now;
-    });
+    final latestFriday = MeetingDateUtils.getFridayForDate();
+    final firstOfMonth = DateTime(latestFriday.year, latestFriday.month, 1);
+    final monthFridays =
+        MeetingDateUtils.getFridaysInRange(firstOfMonth, latestFriday);
+
+    _startDate = monthFridays.isNotEmpty ? monthFridays.first : latestFriday;
+    _endDate = latestFriday;
   }
 
   Future<void> _selectDateRange() async {
+    final latestFriday = MeetingDateUtils.getFridayForDate();
     final picked = await showDateRangePicker(
       context: context,
       firstDate: DateTime(2020),
-      lastDate: DateTime.now(),
+      lastDate: latestFriday.add(const Duration(days: 6)),
       initialDateRange: DateTimeRange(
-        start: _startDate ?? DateTime.now(),
-        end: _endDate ?? DateTime.now(),
+        start: _startDate ?? latestFriday,
+        end: _endDate ?? latestFriday,
       ),
       locale: Localizations.localeOf(context),
     );
 
     if (picked != null) {
       setState(() {
-        _startDate = picked.start;
-        _endDate = picked.end;
+        _startDate = MeetingDateUtils.getFridayForDate(picked.start);
+        _endDate = MeetingDateUtils.getFridayForDate(picked.end);
+        if (_startDate!.isAfter(_endDate!)) {
+          _startDate = _endDate;
+        }
       });
     }
   }
 
   List<DateTime> _getFridaysInRange() {
     if (_startDate == null || _endDate == null) return [];
-
-    final fridays = <DateTime>[];
-    var current = _startDate!;
-    final end = _endDate!;
-
-    while (current.isBefore(end) || current.isAtSameMomentAs(end)) {
-      if (current.weekday == DateTime.friday) {
-        fridays.add(current);
-      }
-      current = current.add(const Duration(days: 1));
-    }
-
-    return fridays;
+    return MeetingDateUtils.getFridaysInRange(_startDate!, _endDate!);
   }
 
   AttendanceStatus _getAttendanceStatusForMember(
@@ -81,28 +84,30 @@ class _WeeklyAttendanceSheetScreenState
     DateTime friday,
     List<Attendance> attendanceList,
   ) {
-    final attendance = attendanceList.firstWhere(
+    final isPresent = attendanceList.any(
       (a) =>
           a.memberId == memberId &&
-          a.checkInTime.year == friday.year &&
-          a.checkInTime.month == friday.month &&
-          a.checkInTime.day == friday.day,
-      orElse: () => Attendance(
-        id: '',
-        memberId: '',
-        meetingId: '',
-        checkInTime: DateTime.now(),
-        method: AttendanceMethod.manual,
-      ),
+          MeetingDateUtils.isSameMeetingWeek(a.checkInTime, friday),
     );
-
-    if (attendance.id.isEmpty) return AttendanceStatus.absent;
-    return AttendanceStatus.present;
+    return isPresent ? AttendanceStatus.present : AttendanceStatus.absent;
   }
 
   void _toggleAttendance(
-      String memberId, DateTime friday, AttendanceStatus status) {
-    // TODO: Implement attendance toggle
+      String memberId, DateTime friday, AttendanceStatus targetStatus) {
+    if (targetStatus == AttendanceStatus.present) {
+      final attendance = Attendance(
+        id: '${DateTime.now().millisecondsSinceEpoch}_$memberId',
+        memberId: memberId,
+        meetingId: MeetingDateUtils.meetingIdForDate(friday),
+        checkInTime: DateTime(friday.year, friday.month, friday.day),
+        method: AttendanceMethod.manual,
+      );
+      context.read<AttendanceBloc>().add(AddAttendance(attendance));
+    } else {
+      context.read<AttendanceBloc>().add(
+            RemoveAttendanceForWeek(memberId: memberId, friday: friday),
+          );
+    }
   }
 
   void _exportToExcel() {
@@ -122,7 +127,7 @@ class _WeeklyAttendanceSheetScreenState
         title: Text(l10n.weeklySheetTitle),
         actions: [
           IconButton(
-            icon: const Icon(Icons.file_download),
+            icon: const Icon(Icons.file_download_rounded),
             onPressed: _exportToExcel,
             tooltip: l10n.exportExcel,
           ),
@@ -130,73 +135,66 @@ class _WeeklyAttendanceSheetScreenState
       ),
       body: Column(
         children: [
-          // Search and Date Range
+          // Search and Date Range (Fridays only)
           Padding(
             padding: const EdgeInsets.all(16),
-            child: Column(
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _searchController,
-                        decoration: InputDecoration(
-                          hintText: l10n.searchByNameOrCode,
-                          prefixIcon: const Icon(Icons.search),
-                          suffixIcon: _searchQuery.isNotEmpty
-                              ? IconButton(
-                                  icon: const Icon(Icons.clear),
-                                  onPressed: () {
-                                    _searchController.clear();
-                                    setState(() {
-                                      _searchQuery = '';
-                                    });
-                                  },
-                                )
-                              : null,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
+                Expanded(
+                  child: TextField(
+                    controller: _searchController,
+                    decoration: InputDecoration(
+                      hintText: l10n.searchByNameOrCode,
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear_rounded),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                            )
+                          : null,
+                    ),
+                    onChanged: (value) {
+                      setState(() => _searchQuery = value.toLowerCase());
+                    },
+                  ),
+                ),
+                const SizedBox(width: 12),
+                InkWell(
+                  onTap: _selectDateRange,
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 14),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      border: Border.all(color: AppColors.border),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.calendar_today_rounded,
+                          size: 18,
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          _startDate != null && _endDate != null
+                              ? '${DateFormat('dd/MM').format(_startDate!)} - ${DateFormat('dd/MM').format(_endDate!)}'
+                              : l10n.selectPeriod,
+                          style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
                           ),
                         ),
-                        onChanged: (value) {
-                          setState(() {
-                            _searchQuery = value.toLowerCase();
-                          });
-                        },
-                      ),
+                      ],
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: InkWell(
-                        onTap: _selectDateRange,
-                        child: Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            border: Border.all(color: Colors.grey[300]!),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.calendar_today),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  _startDate != null && _endDate != null
-                                      ? '${DateFormat('dd/MM').format(_startDate!)} - ${DateFormat('dd/MM').format(_endDate!)}'
-                                      : l10n.selectPeriod,
-                                  style: TextStyle(
-                                    color: _startDate != null
-                                        ? Colors.black
-                                        : Colors.grey[600],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ],
             ),
@@ -230,108 +228,159 @@ class _WeeklyAttendanceSheetScreenState
                     }).toList();
 
                     if (members.isEmpty) {
-                      return Center(
-                        child: Text(l10n.noMembers),
-                      );
+                      return Center(child: Text(l10n.noMembers));
                     }
 
                     return SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: SingleChildScrollView(
-                        child: DataTable(
-                          columns: [
-                            DataColumn(label: Text(l10n.youthColumn)),
-                            ...fridays.map((friday) {
-                              return DataColumn(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: DataTable(
+                            columnSpacing: 20,
+                            horizontalMargin: 14,
+                            headingRowColor: MaterialStateProperty.all(
+                              AppColors.primarySoft,
+                            ),
+                            columns: [
+                              DataColumn(
                                 label: Text(
-                                  DateFormat('dd/MM').format(friday),
+                                  l10n.youthColumn,
                                   style: const TextStyle(
-                                      fontWeight: FontWeight.bold),
-                                ),
-                              );
-                            }),
-                          ],
-                          rows: filteredMembers.map((member) {
-                            return DataRow(
-                              cells: [
-                                DataCell(
-                                  Row(
-                                    children: [
-                                      CircleAvatar(
-                                        radius: 16,
-                                        backgroundColor: member.type ==
-                                                MemberType.universityStudent
-                                            ? Colors.green.withOpacity(0.2)
-                                            : Colors.orange.withOpacity(0.2),
-                                        child: Text(
-                                          member.firstName.isNotEmpty
-                                              ? member.firstName[0]
-                                              : '?',
-                                          style: TextStyle(
-                                            color: member.type ==
-                                                    MemberType.universityStudent
-                                                ? Colors.green
-                                                : Colors.orange,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              member.fullName,
-                                              style: const TextStyle(
-                                                  fontWeight: FontWeight.bold),
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                            Text(
-                                              member.code,
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                color: Colors.grey[600],
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.primary,
                                   ),
                                 ),
-                                ...fridays.map((friday) {
-                                  final status = _getAttendanceStatusForMember(
-                                    member.id,
-                                    friday,
-                                    attendanceList,
-                                  );
-                                  return DataCell(
-                                    Row(
-                                      children: [
-                                        _buildAttendanceButton(
-                                          l10n.present,
-                                          Colors.green,
-                                          status == AttendanceStatus.present,
-                                          () => _toggleAttendance(member.id,
-                                              friday, AttendanceStatus.present),
-                                        ),
-                                        const SizedBox(width: 4),
-                                        _buildAttendanceButton(
-                                          l10n.absent,
-                                          Colors.red,
-                                          status == AttendanceStatus.absent,
-                                          () => _toggleAttendance(member.id,
-                                              friday, AttendanceStatus.absent),
-                                        ),
-                                      ],
+                              ),
+                              ...fridays.map((friday) {
+                                return DataColumn(
+                                  label: Text(
+                                    DateFormat('dd/MM', l10n.localeName)
+                                        .format(friday),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.primary,
                                     ),
-                                  );
-                                }),
-                              ],
-                            );
-                          }).toList(),
+                                  ),
+                                );
+                              }),
+                            ],
+                            rows: filteredMembers.map((member) {
+                              final isStudent =
+                                  member.type == MemberType.universityStudent;
+                              return DataRow(
+                                cells: [
+                                  DataCell(
+                                    onTap: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) =>
+                                              MemberProfileScreen(
+                                            memberId: member.id,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    SizedBox(
+                                      width: 150,
+                                      child: Row(
+                                        children: [
+                                          CircleAvatar(
+                                            radius: 16,
+                                            backgroundColor: isStudent
+                                                ? AppColors.emeraldSoft
+                                                : AppColors.amberSoft,
+                                            child: Text(
+                                              member.firstName.isNotEmpty
+                                                  ? member.firstName[0]
+                                                  : '?',
+                                              style: TextStyle(
+                                                color: isStudent
+                                                    ? AppColors.emerald
+                                                    : AppColors.amber,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              children: [
+                                                Text(
+                                                  member.fullName,
+                                                  style: const TextStyle(
+                                                    fontWeight: FontWeight.w600,
+                                                    color:
+                                                        AppColors.textPrimary,
+                                                  ),
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                                Text(
+                                                  member.code,
+                                                  style: const TextStyle(
+                                                    fontSize: 12,
+                                                    color:
+                                                        AppColors.textSecondary,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  ...fridays.map((friday) {
+                                    final status =
+                                        _getAttendanceStatusForMember(
+                                      member.id,
+                                      friday,
+                                      attendanceList,
+                                    );
+                                    return DataCell(
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          _buildAttendanceButton(
+                                            l10n.present,
+                                            AppColors.emerald,
+                                            status == AttendanceStatus.present,
+                                            () => _toggleAttendance(
+                                              member.id,
+                                              friday,
+                                              AttendanceStatus.present,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          _buildAttendanceButton(
+                                            l10n.absent,
+                                            AppColors.danger,
+                                            status == AttendanceStatus.absent,
+                                            () => _toggleAttendance(
+                                              member.id,
+                                              friday,
+                                              AttendanceStatus.absent,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  }),
+                                ],
+                              );
+                            }).toList(),
+                          ),
                         ),
                       ),
                     );
@@ -355,7 +404,7 @@ class _WeeklyAttendanceSheetScreenState
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: isSelected ? color : color.withOpacity(0.1),
           borderRadius: BorderRadius.circular(8),
