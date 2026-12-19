@@ -10,6 +10,7 @@ import '../models/attendance.dart';
 import '../models/member.dart';
 import '../theme/app_theme.dart';
 import '../utils/meeting_date_utils.dart';
+import '../widgets/member_avatar.dart';
 import 'add_member_screen.dart';
 import 'code_checkin_screen.dart';
 import 'manual_checkin_screen.dart';
@@ -628,14 +629,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                 );
               },
-        leading: CircleAvatar(
-          backgroundColor:
-              isStudent ? AppColors.emeraldSoft : AppColors.amberSoft,
-          child: Icon(
-            isStudent ? Icons.school_rounded : Icons.work_rounded,
-            color: isStudent ? AppColors.emerald : AppColors.amber,
-            size: 20,
-          ),
+        leading: MemberAvatar(
+          member: member,
+          radius: 22,
+          iconSize: 20,
         ),
         title: Text(
           member.fullName,

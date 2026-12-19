@@ -165,5 +165,10 @@
   "codeCheckinTitle": "تسجيل الحضور بالكود",
   "enterMemberCode": "أدخل كود العضو",
   "enterCodeHint": "مثال: 635702",
-  "codeRequired": "يرجى إدخال كود العضو"
+  "codeRequired": "يرجى إدخال كود العضو",
+  "addPhotoOptional": "إضافة صورة (اختياري)",
+  "chooseFromGallery": "اختيار من المعرض",
+  "takePhoto": "التقاط صورة بالكاميرا",
+  "removePhoto": "إزالة الصورة",
+  "photoPickError": "تعذر اختيار الصورة"
 }

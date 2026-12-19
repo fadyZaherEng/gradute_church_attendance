@@ -9,6 +9,7 @@ import '../models/attendance.dart';
 import '../models/member.dart';
 import '../theme/app_theme.dart';
 import '../utils/meeting_date_utils.dart';
+import '../widgets/member_avatar.dart';
 import 'member_profile_screen.dart';
 
 class WeeklyAttendanceSheetScreen extends StatefulWidget {
@@ -271,8 +272,6 @@ class _WeeklyAttendanceSheetScreenState
                               }),
                             ],
                             rows: filteredMembers.map((member) {
-                              final isStudent =
-                                  member.type == MemberType.universityStudent;
                               return DataRow(
                                 cells: [
                                   DataCell(
@@ -291,22 +290,9 @@ class _WeeklyAttendanceSheetScreenState
                                       width: 150,
                                       child: Row(
                                         children: [
-                                          CircleAvatar(
+                                          MemberAvatar(
+                                            member: member,
                                             radius: 16,
-                                            backgroundColor: isStudent
-                                                ? AppColors.emeraldSoft
-                                                : AppColors.amberSoft,
-                                            child: Text(
-                                              member.firstName.isNotEmpty
-                                                  ? member.firstName[0]
-                                                  : '?',
-                                              style: TextStyle(
-                                                color: isStudent
-                                                    ? AppColors.emerald
-                                                    : AppColors.amber,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
                                           ),
                                           const SizedBox(width: 8),
                                           Expanded(
@@ -349,31 +335,44 @@ class _WeeklyAttendanceSheetScreenState
                                       attendanceList,
                                     );
                                     return DataCell(
-                                      Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          _buildAttendanceButton(
-                                            l10n.present,
-                                            AppColors.emerald,
-                                            status == AttendanceStatus.present,
-                                            () => _toggleAttendance(
-                                              member.id,
-                                              friday,
-                                              AttendanceStatus.present,
+                                      Container(
+                                        padding: const EdgeInsets.all(3),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.background,
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                          border: Border.all(
+                                              color: AppColors.border),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            _buildAttendanceButton(
+                                              l10n.present,
+                                              Icons.check_rounded,
+                                              AppColors.emerald,
+                                              status ==
+                                                  AttendanceStatus.present,
+                                              () => _toggleAttendance(
+                                                member.id,
+                                                friday,
+                                                AttendanceStatus.present,
+                                              ),
                                             ),
-                                          ),
-                                          const SizedBox(width: 6),
-                                          _buildAttendanceButton(
-                                            l10n.absent,
-                                            AppColors.danger,
-                                            status == AttendanceStatus.absent,
-                                            () => _toggleAttendance(
-                                              member.id,
-                                              friday,
-                                              AttendanceStatus.absent,
+                                            const SizedBox(width: 4),
+                                            _buildAttendanceButton(
+                                              l10n.absent,
+                                              Icons.close_rounded,
+                                              AppColors.danger,
+                                              status == AttendanceStatus.absent,
+                                              () => _toggleAttendance(
+                                                member.id,
+                                                friday,
+                                                AttendanceStatus.absent,
+                                              ),
                                             ),
-                                          ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
                                     );
                                   }),
@@ -396,6 +395,7 @@ class _WeeklyAttendanceSheetScreenState
 
   Widget _buildAttendanceButton(
     String label,
+    IconData icon,
     Color color,
     bool isSelected,
     VoidCallback onTap,
@@ -403,20 +403,38 @@ class _WeeklyAttendanceSheetScreenState
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? color : color.withOpacity(0.1),
+          color: isSelected ? color : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: color),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: color.withOpacity(0.28),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: isSelected ? Colors.white : color,
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (isSelected) ...[
+              Icon(icon, color: Colors.white, size: 14),
+              const SizedBox(width: 4),
+            ],
+            Text(
+              label,
+              style: TextStyle(
+                color: isSelected ? Colors.white : AppColors.textMuted,
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+              ),
+            ),
+          ],
         ),
       ),
     );

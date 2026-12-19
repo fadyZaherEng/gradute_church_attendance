@@ -11,6 +11,7 @@ import '../models/attendance.dart';
 import '../models/member.dart';
 import '../theme/app_theme.dart';
 import '../utils/meeting_date_utils.dart';
+import '../widgets/member_avatar.dart';
 
 class MemberProfileScreen extends StatefulWidget {
   final String memberId;
@@ -256,22 +257,10 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                           padding: const EdgeInsets.all(16),
                           child: Column(
                             children: [
-                              CircleAvatar(
+                              MemberAvatar(
+                                member: member,
                                 radius: 50,
-                                backgroundColor:
-                                    member.type == MemberType.universityStudent
-                                        ? Colors.green.withOpacity(0.2)
-                                        : Colors.orange.withOpacity(0.2),
-                                child: Icon(
-                                  member.type == MemberType.universityStudent
-                                      ? Icons.school
-                                      : Icons.work,
-                                  size: 50,
-                                  color: member.type ==
-                                          MemberType.universityStudent
-                                      ? Colors.green
-                                      : Colors.orange,
-                                ),
+                                iconSize: 50,
                               ),
                               const SizedBox(height: 16),
                               Text(

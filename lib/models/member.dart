@@ -43,6 +43,9 @@ class Member extends HiveObject {
   @HiveField(12)
   String? occupation; // For graduates: الوظيفة
 
+  @HiveField(13)
+  String? photoPath;
+
   Member({
     required this.id,
     required this.firstName,
@@ -57,6 +60,7 @@ class Member extends HiveObject {
     this.academicYear,
     this.specialization,
     this.occupation,
+    this.photoPath,
   });
 
   String get fullName => '$firstName $lastName';

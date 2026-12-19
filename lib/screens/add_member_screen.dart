@@ -5,6 +5,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -33,8 +34,10 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
   final _occupationController = TextEditingController();
 
   final GlobalKey _qrBoundaryKey = GlobalKey();
+  final ImagePicker _imagePicker = ImagePicker();
   MemberType _selectedType = MemberType.universityStudent;
   DateTime? _selectedDateOfBirth;
+  String? _selectedPhotoPath;
   String? _generatedCode;
   bool _showQRCode = false;
   bool _isSharing = false;
@@ -131,13 +134,114 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
     }
   }
 
-  void _saveMember() {
+  Future<void> _pickPhoto(ImageSource source) async {
+    try {
+      final picked = await _imagePicker.pickImage(
+        source: source,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 85,
+      );
+      if (picked == null || !mounted) return;
+
+      setState(() {
+        _selectedPhotoPath = picked.path;
+      });
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.photoPickError)),
+        );
+      }
+    }
+  }
+
+  void _showPhotoOptions() {
+    final l10n = context.l10n;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.photo_library_rounded,
+                      color: AppColors.primary),
+                  title: Text(l10n.chooseFromGallery),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _pickPhoto(ImageSource.gallery);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.camera_alt_rounded,
+                      color: AppColors.emerald),
+                  title: Text(l10n.takePhoto),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _pickPhoto(ImageSource.camera);
+                  },
+                ),
+                if (_selectedPhotoPath != null)
+                  ListTile(
+                    leading: const Icon(Icons.delete_outline_rounded,
+                        color: AppColors.danger),
+                    title: Text(
+                      l10n.removePhoto,
+                      style: const TextStyle(color: AppColors.danger),
+                    ),
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      setState(() => _selectedPhotoPath = null);
+                    },
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<String?> _persistPhoto(String memberId) async {
+    final sourcePath = _selectedPhotoPath;
+    if (sourcePath == null || sourcePath.isEmpty) return null;
+    try {
+      final sourceFile = File(sourcePath);
+      if (!await sourceFile.exists()) return null;
+
+      final appDir = await getApplicationDocumentsDirectory();
+      final photosDir = Directory('${appDir.path}/member_photos');
+      if (!await photosDir.exists()) {
+        await photosDir.create(recursive: true);
+      }
+
+      final targetFile = File('${photosDir.path}/$memberId.jpg');
+      await sourceFile.copy(targetFile.path);
+      return targetFile.path;
+    } catch (_) {
+      return sourcePath;
+    }
+  }
+
+  Future<void> _saveMember() async {
     if (!_formKey.currentState!.validate()) return;
+
+    final memberId = DateTime.now().millisecondsSinceEpoch.toString();
+    final savedPhotoPath = await _persistPhoto(memberId);
+    if (!mounted) return;
 
     _generatedCode = _generateCode();
 
     final member = Member(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      id: memberId,
       firstName: _firstNameController.text.trim(),
       lastName: _lastNameController.text.trim(),
       code: _generatedCode!,
@@ -162,6 +266,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
       occupation: _selectedType == MemberType.graduate
           ? _occupationController.text.trim()
           : null,
+      photoPath: savedPhotoPath,
     );
 
     context.read<MemberBloc>().add(AddMember(member));
@@ -191,6 +296,61 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Optional Member Photo
+            Center(
+              child: Column(
+                children: [
+                  GestureDetector(
+                    onTap: _showPhotoOptions,
+                    child: Stack(
+                      children: [
+                        CircleAvatar(
+                          radius: 48,
+                          backgroundColor: AppColors.primarySoft,
+                          backgroundImage: _selectedPhotoPath != null
+                              ? FileImage(File(_selectedPhotoPath!))
+                              : null,
+                          child: _selectedPhotoPath == null
+                              ? const Icon(
+                                  Icons.person_rounded,
+                                  size: 46,
+                                  color: AppColors.primary,
+                                )
+                              : null,
+                        ),
+                        Positioned(
+                          bottom: 0,
+                          right: 0,
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppColors.surface,
+                                width: 2,
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.camera_alt_rounded,
+                              size: 16,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: _showPhotoOptions,
+                    child: Text(l10n.addPhotoOptional),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+
             // Full Name
             TextFormField(
               controller: _firstNameController,
@@ -490,6 +650,15 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                     onPressed: () {
                       setState(() {
                         _showQRCode = false;
+                        _selectedPhotoPath = null;
+                        _selectedDateOfBirth = null;
+                        _firstNameController.clear();
+                        _lastNameController.clear();
+                        _phoneController.clear();
+                        _collegeController.clear();
+                        _academicYearController.clear();
+                        _specializationController.clear();
+                        _occupationController.clear();
                       });
                     },
                     icon: const Icon(Icons.add_rounded),

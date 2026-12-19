@@ -8,6 +8,7 @@ import '../models/attendance.dart';
 import '../models/member.dart';
 import '../theme/app_theme.dart';
 import '../utils/meeting_date_utils.dart';
+import '../widgets/member_avatar.dart';
 import 'member_profile_screen.dart';
 
 class CodeCheckinScreen extends StatefulWidget {
@@ -276,18 +277,9 @@ class _CodeCheckinScreenState extends State<CodeCheckinScreen> {
                               ),
                             );
                           },
-                          leading: CircleAvatar(
-                            backgroundColor: isStudent
-                                ? AppColors.emeraldSoft
-                                : AppColors.amberSoft,
-                            child: Icon(
-                              isStudent
-                                  ? Icons.school_rounded
-                                  : Icons.work_rounded,
-                              color: isStudent
-                                  ? AppColors.emerald
-                                  : AppColors.amber,
-                            ),
+                          leading: MemberAvatar(
+                            member: matched,
+                            radius: 22,
                           ),
                           title: Text(
                             matched.fullName,

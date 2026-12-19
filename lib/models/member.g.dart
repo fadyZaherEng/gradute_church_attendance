@@ -30,13 +30,14 @@ class MemberAdapter extends TypeAdapter<Member> {
       academicYear: fields[10] as String?,
       specialization: fields[11] as String?,
       occupation: fields[12] as String?,
+      photoPath: fields[13] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, Member obj) {
     writer
-      ..writeByte(13)
+      ..writeByte(14)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -62,7 +63,9 @@ class MemberAdapter extends TypeAdapter<Member> {
       ..writeByte(11)
       ..write(obj.specialization)
       ..writeByte(12)
-      ..write(obj.occupation);
+      ..write(obj.occupation)
+      ..writeByte(13)
+      ..write(obj.photoPath);
   }
 
   @override

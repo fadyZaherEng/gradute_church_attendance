@@ -7,6 +7,7 @@ import '../l10n/l10n_extension.dart';
 import '../models/attendance.dart';
 import '../models/member.dart';
 import '../utils/meeting_date_utils.dart';
+import '../widgets/member_avatar.dart';
 import 'member_profile_screen.dart';
 
 class ManualCheckinScreen extends StatefulWidget {
@@ -204,19 +205,9 @@ class _ManualCheckinScreenState extends State<ManualCheckinScreen>
         child: Row(
           children: [
             // Avatar
-            CircleAvatar(
+            MemberAvatar(
+              member: member,
               radius: 28,
-              backgroundColor: member.type == MemberType.universityStudent
-                  ? Colors.green.withOpacity(0.2)
-                  : Colors.orange.withOpacity(0.2),
-              child: Icon(
-                member.type == MemberType.universityStudent
-                    ? Icons.school
-                    : Icons.work,
-                color: member.type == MemberType.universityStudent
-                    ? Colors.green
-                    : Colors.orange,
-              ),
             ),
             const SizedBox(width: 16),
 
