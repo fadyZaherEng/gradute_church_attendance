@@ -1,13 +1,14 @@
+import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../blocs/member/member_bloc.dart';
 import '../l10n/l10n_extension.dart';
@@ -56,16 +57,76 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
   }
 
   Future<void> _selectDateOfBirth() async {
-    final picked = await showDatePicker(
+    final l10n = context.l10n;
+    final now = DateTime.now();
+    final initialDate = _selectedDateOfBirth ?? DateTime(now.year - 20, 1, 1);
+    DateTime tempPicked = initialDate;
+
+    final confirmed = await showModalBottomSheet<bool>(
       context: context,
-      initialDate:
-          DateTime.now().subtract(const Duration(days: 6570)), // ~18 years ago
-      firstDate: DateTime(1950),
-      lastDate: DateTime.now(),
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: SizedBox(
+            height: 320,
+            child: Column(
+              children: [
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(sheetContext, false),
+                        child: Text(l10n.cancel),
+                      ),
+                      Text(
+                        l10n.dateOfBirth,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      ElevatedButton(
+                        onPressed: () => Navigator.pop(sheetContext, true),
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 8,
+                          ),
+                        ),
+                        child: Text(l10n.confirm),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1),
+                Expanded(
+                  child: CupertinoDatePicker(
+                    mode: CupertinoDatePickerMode.date,
+                    initialDateTime: initialDate,
+                    minimumDate: DateTime(1950),
+                    maximumDate: now,
+                    onDateTimeChanged: (date) {
+                      tempPicked = date;
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
-    if (picked != null) {
+
+    if (confirmed == true && mounted) {
       setState(() {
-        _selectedDateOfBirth = picked;
+        _selectedDateOfBirth = tempPicked;
       });
     }
   }
@@ -302,26 +363,16 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
       }
 
       final pngBytes = byteData.buffer.asUint8List();
-      final pdfImage = pw.MemoryImage(pngBytes);
-      final pdf = pw.Document();
-
-      pdf.addPage(
-        pw.Page(
-          pageFormat: PdfPageFormat(
-            image.width.toDouble() / 3,
-            image.height.toDouble() / 3,
-            marginAll: 16,
-          ),
-          build: (context) => pw.Center(
-            child: pw.Image(pdfImage, fit: pw.BoxFit.contain),
-          ),
-        ),
-      );
-
+      final tempDir = await getTemporaryDirectory();
       final code = _generatedCode ?? 'member';
-      await Printing.sharePdf(
-        bytes: await pdf.save(),
-        filename: 'member_qr_$code.pdf',
+      final file = File('${tempDir.path}/member_qr_$code.png');
+      await file.writeAsBytes(pngBytes);
+
+      final fullName =
+          '${_firstNameController.text} ${_lastNameController.text}'.trim();
+      await Share.shareXFiles(
+        [XFile(file.path, mimeType: 'image/png')],
+        text: '$fullName ($code)',
       );
     } catch (_) {
       if (mounted) {

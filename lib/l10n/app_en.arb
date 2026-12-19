@@ -248,5 +248,10 @@
   "signIn": "Sign In",
   "invalidCredentials": "Invalid username or password",
   "logout": "Log Out",
-  "logoutConfirm": "Are you sure you want to log out?"
+  "logoutConfirm": "Are you sure you want to log out?",
+  "codeCheckin": "By Code",
+  "codeCheckinTitle": "Check-In by Code",
+  "enterMemberCode": "Enter Member Code",
+  "enterCodeHint": "e.g. 635702",
+  "codeRequired": "Please enter member code"
 }

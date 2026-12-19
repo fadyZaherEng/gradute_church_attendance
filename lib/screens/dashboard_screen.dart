@@ -11,6 +11,7 @@ import '../models/member.dart';
 import '../theme/app_theme.dart';
 import '../utils/meeting_date_utils.dart';
 import 'add_member_screen.dart';
+import 'code_checkin_screen.dart';
 import 'manual_checkin_screen.dart';
 import 'member_profile_screen.dart';
 import 'qr_scanner_screen.dart';
@@ -274,6 +275,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ),
                       ),
                       const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildActionButton(
+                          context,
+                          l10n.codeCheckin,
+                          Icons.pin_rounded,
+                          () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const CodeCheckinScreen(),
+                              ),
+                            );
+                          },
+                          AppColors.primaryLight,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
                       Expanded(
                         child: _buildActionButton(
                           context,

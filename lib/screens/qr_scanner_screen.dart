@@ -8,6 +8,7 @@ import '../l10n/l10n_extension.dart';
 import '../models/attendance.dart';
 import '../models/member.dart';
 import '../utils/meeting_date_utils.dart';
+import 'code_checkin_screen.dart';
 
 class QrScannerScreen extends StatefulWidget {
   const QrScannerScreen({super.key});
@@ -155,6 +156,18 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
       appBar: AppBar(
         title: Text(l10n.scanQr),
         actions: [
+          IconButton(
+            tooltip: l10n.codeCheckin,
+            icon: const Icon(Icons.pin_rounded),
+            onPressed: () {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const CodeCheckinScreen(),
+                ),
+              );
+            },
+          ),
           IconButton(
             tooltip: l10n.toggleFlash,
             icon: const Icon(Icons.flash_on),

@@ -160,5 +160,10 @@
   "signIn": "تسجيل الدخول",
   "invalidCredentials": "اسم المستخدم أو كلمة المرور غير صحيحة",
   "logout": "تسجيل الخروج",
-  "logoutConfirm": "هل أنت متأكد من تسجيل الخروج؟"
+  "logoutConfirm": "هل أنت متأكد من تسجيل الخروج؟",
+  "codeCheckin": "بالكود",
+  "codeCheckinTitle": "تسجيل الحضور بالكود",
+  "enterMemberCode": "أدخل كود العضو",
+  "enterCodeHint": "مثال: 635702",
+  "codeRequired": "يرجى إدخال كود العضو"
 }
