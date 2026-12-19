@@ -36,6 +36,8 @@ class DeleteMember extends MemberEvent {
   List<Object?> get props => [memberId];
 }
 
+class DeleteAllMembers extends MemberEvent {}
+
 class SearchMembers extends MemberEvent {
   final String query;
 

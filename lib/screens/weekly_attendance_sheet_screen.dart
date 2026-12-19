@@ -9,6 +9,7 @@ import '../models/attendance.dart';
 import '../models/member.dart';
 import '../theme/app_theme.dart';
 import '../utils/meeting_date_utils.dart';
+import 'member_profile_screen.dart';
 
 class WeeklyAttendanceSheetScreen extends StatefulWidget {
   const WeeklyAttendanceSheetScreen({super.key});
@@ -275,6 +276,17 @@ class _WeeklyAttendanceSheetScreenState
                               return DataRow(
                                 cells: [
                                   DataCell(
+                                    onTap: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) =>
+                                              MemberProfileScreen(
+                                            memberId: member.id,
+                                          ),
+                                        ),
+                                      );
+                                    },
                                     SizedBox(
                                       width: 150,
                                       child: Row(

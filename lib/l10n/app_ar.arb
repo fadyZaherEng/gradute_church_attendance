@@ -118,7 +118,6 @@
   "resendMembershipCard": "إعادة إرسال بطاقة العضوية",
   "recentMeetingsLog": "سجل الاجتماعات الأخيرة",
   "noAttendanceHistory": "لا يوجد سجل حضور",
-
   "exportingExcel": "جاري تصدير ملف Excel...",
   "exportingPdf": "جاري تصدير ملف PDF...",
   "selectPeriodOrMeeting": "اختر الفترة / الاجتماع",
@@ -146,5 +145,20 @@
   "toggleFlash": "تشغيل/إيقاف الفلاش",
   "switchCamera": "تبديل الكاميرا",
   "shareQr": "مشاركة كود QR",
-  "shareQrError": "تعذر مشاركة كود QR"
+  "shareQrError": "تعذر مشاركة كود QR",
+  "deleteMember": "حذف العضو",
+  "deleteAllMembers": "حذف الكل",
+  "deleteMemberConfirm": "هل أنت متأكد من حذف {name} وجميع سجلات حضوره؟",
+  "deleteAllConfirm": "هل أنت متأكد من حذف جميع الأعضاء وسجلات الحضور؟ لا يمكن التراجع عن هذا الإجراء.",
+  "memberDeleted": "تم حذف العضو",
+  "allMembersDeleted": "تم حذف جميع الأعضاء",
+  "loginTitle": "تسجيل دخول المسؤول",
+  "loginSubtitle": "سجّل الدخول لإدارة حضور الاجتماع",
+  "usernameRequired": "يرجى إدخال اسم المستخدم",
+  "passwordRequired": "يرجى إدخال كلمة المرور",
+  "rememberMe": "تذكرني",
+  "signIn": "تسجيل الدخول",
+  "invalidCredentials": "اسم المستخدم أو كلمة المرور غير صحيحة",
+  "logout": "تسجيل الخروج",
+  "logoutConfirm": "هل أنت متأكد من تسجيل الخروج؟"
 }

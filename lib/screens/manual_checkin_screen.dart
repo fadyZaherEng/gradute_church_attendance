@@ -7,6 +7,7 @@ import '../l10n/l10n_extension.dart';
 import '../models/attendance.dart';
 import '../models/member.dart';
 import '../utils/meeting_date_utils.dart';
+import 'member_profile_screen.dart';
 
 class ManualCheckinScreen extends StatefulWidget {
   const ManualCheckinScreen({super.key});
@@ -42,6 +43,13 @@ class _ManualCheckinScreenState extends State<ManualCheckinScreen>
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.manualCheckinTitle),
+        actions: [
+          IconButton(
+            tooltip: l10n.deleteAllMembers,
+            icon: const Icon(Icons.delete_sweep_rounded, color: Colors.red),
+            onPressed: _confirmDeleteAllMembers,
+          ),
+        ],
         bottom: TabBar(
           controller: _tabController,
           tabs: [
@@ -181,8 +189,18 @@ class _ManualCheckinScreenState extends State<ManualCheckinScreen>
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => MemberProfileScreen(memberId: member.id),
+            ),
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(16),
         child: Row(
           children: [
             // Avatar
@@ -298,8 +316,103 @@ class _ManualCheckinScreenState extends State<ManualCheckinScreen>
                 );
               },
             ),
+            const SizedBox(width: 4),
+            IconButton(
+              tooltip: l10n.deleteMember,
+              icon: const Icon(Icons.delete_outline_rounded, color: Colors.red),
+              onPressed: () => _confirmDeleteMember(member),
+            ),
           ],
         ),
+        ),
+      ),
+    );
+  }
+
+  void _confirmDeleteMember(Member member) {
+    final l10n = context.l10n;
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(
+          Icons.warning_amber_rounded,
+          color: Colors.red,
+          size: 44,
+        ),
+        title: Text(l10n.deleteMember),
+        content: Text(
+          l10n.deleteMemberConfirm(member.fullName),
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.cancel),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              context.read<MemberBloc>().add(DeleteMember(member.id));
+              context.read<AttendanceBloc>().add(LoadAttendance());
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(l10n.memberDeleted)),
+              );
+            },
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _confirmDeleteAllMembers() {
+    final memberState = context.read<MemberBloc>().state;
+    if (memberState is! MemberLoaded || memberState.members.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.noMembers)),
+      );
+      return;
+    }
+
+    final l10n = context.l10n;
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(
+          Icons.delete_forever_rounded,
+          color: Colors.red,
+          size: 44,
+        ),
+        title: Text(l10n.deleteAllMembers),
+        content: Text(
+          l10n.deleteAllConfirm,
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.cancel),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              context.read<MemberBloc>().add(DeleteAllMembers());
+              context.read<AttendanceBloc>().add(LoadAttendance());
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(l10n.allMembersDeleted)),
+              );
+            },
+            child: Text(l10n.deleteAllMembers),
+          ),
+        ],
       ),
     );
   }

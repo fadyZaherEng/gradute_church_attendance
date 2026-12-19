@@ -12,6 +12,7 @@ import '../theme/app_theme.dart';
 import '../utils/meeting_date_utils.dart';
 import 'add_member_screen.dart';
 import 'manual_checkin_screen.dart';
+import 'member_profile_screen.dart';
 import 'qr_scanner_screen.dart';
 import 'reports_screen.dart';
 import 'settings_screen.dart';
@@ -594,6 +595,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: ListTile(
+        onTap: member.id.isEmpty
+            ? null
+            : () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        MemberProfileScreen(memberId: member.id),
+                  ),
+                );
+              },
         leading: CircleAvatar(
           backgroundColor:
               isStudent ? AppColors.emeraldSoft : AppColors.amberSoft,
