@@ -10,6 +10,7 @@ import 'blocs/member/member_bloc.dart';
 import 'l10n/l10n_extension.dart';
 import 'screens/splash_screen.dart';
 import 'services/hive_service.dart';
+import 'theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -43,14 +44,7 @@ class MyApp extends StatelessWidget {
             locale: locale,
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
-            theme: ThemeData(
-              colorScheme: ColorScheme.fromSeed(
-                seedColor: primaryBlue,
-                primary: primaryBlue,
-                secondary: accentGold,
-              ),
-              useMaterial3: true,
-            ),
+            theme: AppTheme.lightTheme,
             home: const SplashScreen(),
           );
         },

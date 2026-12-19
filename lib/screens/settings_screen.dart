@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../blocs/locale/locale_cubit.dart';
 import '../l10n/l10n_extension.dart';
+import '../theme/app_theme.dart';
 import 'admin_panel_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -52,7 +53,7 @@ class SettingsScreen extends StatelessWidget {
                           l10n.appSubtitle,
                           style:
                               Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: Colors.grey[600],
+                                    color: AppColors.textSecondary,
                                   ),
                         ),
                       ],
@@ -105,12 +106,26 @@ class SettingsScreen extends StatelessWidget {
           // Admin Panel Shortcut
           Card(
             child: ListTile(
-              leading: Icon(
-                Icons.admin_panel_settings,
-                color: Theme.of(context).colorScheme.primary,
+              leading: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.admin_panel_settings_rounded,
+                  color: AppColors.primary,
+                ),
               ),
-              title: Text(l10n.adminPanelTitle),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+              title: Text(
+                l10n.adminPanelTitle,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              trailing: const Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 16,
+                color: AppColors.textMuted,
+              ),
               onTap: () {
                 Navigator.push(
                   context,

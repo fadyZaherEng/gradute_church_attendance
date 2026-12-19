@@ -224,5 +224,7 @@
     }
   },
   "toggleFlash": "Toggle Flash",
-  "switchCamera": "Switch Camera"
+  "switchCamera": "Switch Camera",
+  "shareQr": "Share QR Code",
+  "shareQrError": "Unable to share QR code"
 }

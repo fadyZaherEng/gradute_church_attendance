@@ -192,10 +192,11 @@ class _AdminPanelScreenState extends State<AdminPanelScreen>
 
   Widget _buildAddServantTab() {
     final l10n = context.l10n;
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Form(
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TextFormField(
               decoration: InputDecoration(

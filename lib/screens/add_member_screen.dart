@@ -1,11 +1,18 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../blocs/member/member_bloc.dart';
 import '../l10n/l10n_extension.dart';
 import '../models/member.dart';
+import '../theme/app_theme.dart';
 
 class AddMemberScreen extends StatefulWidget {
   const AddMemberScreen({super.key});
@@ -24,10 +31,12 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
   final _specializationController = TextEditingController();
   final _occupationController = TextEditingController();
 
+  final GlobalKey _qrBoundaryKey = GlobalKey();
   MemberType _selectedType = MemberType.universityStudent;
   DateTime? _selectedDateOfBirth;
   String? _generatedCode;
   bool _showQRCode = false;
+  bool _isSharing = false;
 
   @override
   void dispose() {
@@ -274,72 +283,172 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
     );
   }
 
+  Future<void> _shareQrCode() async {
+    if (_isSharing) return;
+    setState(() => _isSharing = true);
+
+    try {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final boundary = _qrBoundaryKey.currentContext?.findRenderObject()
+          as RenderRepaintBoundary?;
+      if (boundary == null) {
+        throw Exception('QR boundary not ready');
+      }
+
+      final ui.Image image = await boundary.toImage(pixelRatio: 3.0);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (byteData == null) {
+        throw Exception('Failed to encode QR image');
+      }
+
+      final pngBytes = byteData.buffer.asUint8List();
+      final pdfImage = pw.MemoryImage(pngBytes);
+      final pdf = pw.Document();
+
+      pdf.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat(
+            image.width.toDouble() / 3,
+            image.height.toDouble() / 3,
+            marginAll: 16,
+          ),
+          build: (context) => pw.Center(
+            child: pw.Image(pdfImage, fit: pw.BoxFit.contain),
+          ),
+        ),
+      );
+
+      final code = _generatedCode ?? 'member';
+      await Printing.sharePdf(
+        bytes: await pdf.save(),
+        filename: 'member_qr_$code.pdf',
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.shareQrError)),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSharing = false);
+      }
+    }
+  }
+
   Widget _buildQRCodeView() {
     final l10n = context.l10n;
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
-                    blurRadius: 10,
-                    spreadRadius: 5,
-                  ),
-                ],
-              ),
-              child: QrImageView(
-                data: _generatedCode ?? '',
-                version: QrVersions.auto,
-                size: 200,
+            RepaintBoundary(
+              key: _qrBoundaryKey,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 28, vertical: 28),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: AppColors.border),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primary.withOpacity(0.08),
+                      blurRadius: 18,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    QrImageView(
+                      data: _generatedCode ?? '',
+                      version: QrVersions.auto,
+                      size: 200,
+                      backgroundColor: Colors.white,
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      l10n.memberCodeLabel(_generatedCode ?? ''),
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${_firstNameController.text} ${_lastNameController.text}'
+                          .trim(),
+                      style: const TextStyle(
+                        fontSize: 17,
+                        color: AppColors.textSecondary,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 24),
-            Text(
-              l10n.memberCodeLabel(_generatedCode ?? ''),
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: _isSharing ? null : _shareQrCode,
+                icon: _isSharing
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.share_rounded),
+                label: Text(l10n.shareQr),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.amber,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              '${_firstNameController.text} ${_lastNameController.text}',
-              style: const TextStyle(
-                fontSize: 18,
-                color: Colors.grey,
-              ),
-            ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 12),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.pop(context);
-                  },
-                  icon: const Icon(Icons.check),
-                  label: Text(l10n.done),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green,
-                    foregroundColor: Colors.white,
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(context);
+                    },
+                    icon: const Icon(Icons.check_rounded),
+                    label: Text(l10n.done),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.emerald,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
                   ),
                 ),
-                ElevatedButton.icon(
-                  onPressed: () {
-                    setState(() {
-                      _showQRCode = false;
-                    });
-                  },
-                  icon: const Icon(Icons.add),
-                  label: Text(l10n.addAnother),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      setState(() {
+                        _showQRCode = false;
+                      });
+                    },
+                    icon: const Icon(Icons.add_rounded),
+                    label: Text(l10n.addAnother),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                  ),
                 ),
               ],
             ),

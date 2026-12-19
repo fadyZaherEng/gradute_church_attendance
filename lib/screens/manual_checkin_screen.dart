@@ -6,6 +6,7 @@ import '../blocs/member/member_bloc.dart';
 import '../l10n/l10n_extension.dart';
 import '../models/attendance.dart';
 import '../models/member.dart';
+import '../utils/meeting_date_utils.dart';
 
 class ManualCheckinScreen extends StatefulWidget {
   const ManualCheckinScreen({super.key});
@@ -25,6 +26,7 @@ class _ManualCheckinScreenState extends State<ManualCheckinScreen>
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     context.read<MemberBloc>().add(LoadMembers());
+    context.read<AttendanceBloc>().add(LoadAttendance());
   }
 
   @override
@@ -245,22 +247,56 @@ class _ManualCheckinScreenState extends State<ManualCheckinScreen>
             ),
 
             // Register Button
-            ElevatedButton(
-              onPressed: () {
-                _registerAttendance(member);
+            BlocBuilder<AttendanceBloc, AttendanceState>(
+              builder: (context, attendanceState) {
+                final currentFriday = MeetingDateUtils.getFridayForDate();
+                final alreadyCheckedIn = attendanceState is AttendanceLoaded
+                    ? attendanceState.attendanceList.any(
+                        (a) =>
+                            a.memberId == member.id &&
+                            MeetingDateUtils.isSameMeetingWeek(
+                                a.checkInTime, currentFriday),
+                      )
+                    : AttendanceBloc.isCheckedInOnDate(
+                        member.id, currentFriday);
+
+                if (alreadyCheckedIn) {
+                  return OutlinedButton.icon(
+                    onPressed: () => _showAlreadyCheckedInDialog(member),
+                    icon: const Icon(Icons.check_circle_rounded, size: 18),
+                    label: Text(l10n.present),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.green,
+                      side: const BorderSide(color: Colors.green),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  );
+                }
+
+                return ElevatedButton(
+                  onPressed: () {
+                    _registerAttendance(member);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.green,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: Text(l10n.register),
+                );
               },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.green,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 12,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              child: Text(l10n.register),
             ),
           ],
         ),
@@ -269,18 +305,54 @@ class _ManualCheckinScreenState extends State<ManualCheckinScreen>
   }
 
   void _registerAttendance(Member member) {
+    final now = DateTime.now();
+    final currentFriday = MeetingDateUtils.getFridayForDate(now);
+    if (AttendanceBloc.isCheckedInOnDate(member.id, currentFriday)) {
+      _showAlreadyCheckedInDialog(member);
+      return;
+    }
+
     final attendance = Attendance(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      id: now.millisecondsSinceEpoch.toString(),
       memberId: member.id,
-      meetingId: DateTime.now()
-          .millisecondsSinceEpoch
-          .toString(), // TODO: Use actual meeting ID
-      checkInTime: DateTime.now(),
+      meetingId: MeetingDateUtils.meetingIdForDate(currentFriday),
+      checkInTime: DateTime(
+        currentFriday.year,
+        currentFriday.month,
+        currentFriday.day,
+        now.hour,
+        now.minute,
+      ),
       method: AttendanceMethod.manual,
     );
 
     context.read<AttendanceBloc>().add(AddAttendance(attendance));
     _showAttendanceSuccessDialog(member);
+  }
+
+  void _showAlreadyCheckedInDialog(Member member) {
+    final l10n = context.l10n;
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: const Icon(
+          Icons.info_outline,
+          color: Colors.orange,
+          size: 48,
+        ),
+        title: Text(l10n.present),
+        content: Text(
+          l10n.alreadyCheckedInToday(member.fullName),
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.ok),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showAttendanceSuccessDialog(Member member) {

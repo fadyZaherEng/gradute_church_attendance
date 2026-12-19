@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+
 import '../blocs/attendance/attendance_bloc.dart';
 import '../blocs/locale/locale_cubit.dart';
 import '../blocs/member/member_bloc.dart';
 import '../l10n/l10n_extension.dart';
-import '../models/member.dart';
 import '../models/attendance.dart';
+import '../models/member.dart';
+import '../theme/app_theme.dart';
+import '../utils/meeting_date_utils.dart';
 import 'add_member_screen.dart';
 import 'manual_checkin_screen.dart';
 import 'qr_scanner_screen.dart';
@@ -34,379 +37,411 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final now = DateTime.now();
+    final currentFriday = MeetingDateUtils.getFridayForDate();
     final dateFormatter = DateFormat('EEEE, MMMM d, y', l10n.localeName);
-    final formattedDate = dateFormatter.format(now);
+    final formattedDate = dateFormatter.format(currentFriday);
 
     return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Header
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Theme.of(context).colorScheme.primary,
-                    Theme.of(context).colorScheme.primary.withOpacity(0.8),
+      backgroundColor: AppColors.background,
+      body: Column(
+        children: [
+          // Header
+          Container(
+            decoration: BoxDecoration(
+              gradient: AppColors.headerGradient,
+              borderRadius: const BorderRadius.only(
+                bottomLeft: Radius.circular(28),
+                bottomRight: Radius.circular(28),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.primary.withOpacity(0.18),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(15),
+                        border: Border.all(
+                          color: AppColors.gold.withOpacity(0.85),
+                          width: 1.5,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.2),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(13.5),
+                        child: Image.asset(
+                          'assets/images/logo.png',
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.dashboardTitle,
+                            style: Theme.of(context)
+                                .textTheme
+                                .headlineSmall
+                                ?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${l10n.fridayMeeting} • $formattedDate',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(
+                                  color: Colors.white.withOpacity(0.88),
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Tooltip(
+                      message: l10n.switchLanguage,
+                      child: InkWell(
+                        onTap: () => context.read<LocaleCubit>().toggleLocale(),
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.16),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.32),
+                            ),
+                          ),
+                          child: Text(
+                            l10n.shortSwitchLabel,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
                 ),
               ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: const Color(0xFFF5B942).withOpacity(0.8),
-                        width: 1.5,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.18),
-                          blurRadius: 8,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12.5),
-                      child: Image.asset(
-                        'assets/images/logo.png',
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.dashboardTitle,
-                          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                              ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${l10n.fridayMeeting} - $formattedDate',
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: Colors.white.withOpacity(0.9),
-                              ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Tooltip(
-                    message: l10n.switchLanguage,
-                    child: InkWell(
-                      onTap: () => context.read<LocaleCubit>().toggleLocale(),
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.18),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: Colors.white.withOpacity(0.35),
-                          ),
-                        ),
-                        child: Text(
-                          l10n.shortSwitchLabel,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
             ),
+          ),
 
-            // Content
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Attendance Stats
-                    BlocBuilder<AttendanceBloc, AttendanceState>(
-                      builder: (context, attendanceState) {
-                        int totalAttendance = 0;
-                        int universityCount = 0;
-                        int graduateCount = 0;
+          // Content
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Attendance Stats
+                  BlocBuilder<AttendanceBloc, AttendanceState>(
+                    builder: (context, attendanceState) {
+                      int totalAttendance = 0;
+                      int universityCount = 0;
+                      int graduateCount = 0;
 
-                        if (attendanceState is AttendanceLoaded) {
-                          totalAttendance = attendanceState.attendanceList.length;
+                      if (attendanceState is AttendanceLoaded) {
+                        totalAttendance = attendanceState.attendanceList.length;
+                      }
+
+                      return BlocBuilder<MemberBloc, MemberState>(
+                        builder: (context, memberState) {
+                          if (memberState is MemberLoaded &&
+                              memberState.members.isNotEmpty) {
+                            final weekAttendance =
+                                attendanceState is AttendanceLoaded
+                                    ? attendanceState.attendanceList
+                                        .where((a) =>
+                                            MeetingDateUtils.isSameMeetingWeek(
+                                                a.checkInTime, currentFriday))
+                                        .toList()
+                                    : <Attendance>[];
+
+                            final memberById = {
+                              for (final m in memberState.members) m.id: m,
+                            };
+
+                            for (final a in weekAttendance) {
+                              final member = memberById[a.memberId];
+                              if (member == null) continue;
+                              if (member.type == MemberType.universityStudent) {
+                                universityCount++;
+                              } else if (member.type == MemberType.graduate) {
+                                graduateCount++;
+                              }
+                            }
+                          }
+
+                          return Row(
+                            children: [
+                              Expanded(
+                                child: _buildStatCard(
+                                  context,
+                                  l10n.totalAttendance,
+                                  totalAttendance.toString(),
+                                  Icons.people_rounded,
+                                  AppColors.primary,
+                                  AppColors.primarySoft,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: _buildStatCard(
+                                  context,
+                                  l10n.universityStudents,
+                                  universityCount.toString(),
+                                  Icons.school_rounded,
+                                  AppColors.emerald,
+                                  AppColors.emeraldSoft,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: _buildStatCard(
+                                  context,
+                                  l10n.graduates,
+                                  graduateCount.toString(),
+                                  Icons.work_rounded,
+                                  AppColors.amber,
+                                  AppColors.amberSoft,
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      );
+                    },
+                  ),
+
+                  const SizedBox(height: 26),
+
+                  // Quick Actions
+                  Text(
+                    l10n.quickActions,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.bold,
+                        ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildActionButton(
+                          context,
+                          l10n.scanQr,
+                          Icons.qr_code_scanner_rounded,
+                          () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const QrScannerScreen(),
+                              ),
+                            );
+                          },
+                          AppColors.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildActionButton(
+                          context,
+                          l10n.manualCheckin,
+                          Icons.edit_note_rounded,
+                          () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    const ManualCheckinScreen(),
+                              ),
+                            );
+                          },
+                          AppColors.emerald,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildActionButton(
+                          context,
+                          l10n.addMember,
+                          Icons.person_add_rounded,
+                          () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const AddMemberScreen(),
+                              ),
+                            );
+                          },
+                          AppColors.amber,
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 26),
+
+                  // Recently Registered
+                  Text(
+                    l10n.recentlyRegistered,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.bold,
+                        ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  BlocBuilder<AttendanceBloc, AttendanceState>(
+                    builder: (context, attendanceState) {
+                      if (attendanceState is AttendanceLoaded) {
+                        final weekAttendance = attendanceState.attendanceList
+                            .where((a) => MeetingDateUtils.isSameMeetingWeek(
+                                a.checkInTime, currentFriday))
+                            .toList();
+
+                        if (weekAttendance.isEmpty) {
+                          return _buildEmptyRecentList();
                         }
 
                         return BlocBuilder<MemberBloc, MemberState>(
                           builder: (context, memberState) {
-                            if (memberState is MemberLoaded &&
-                                memberState.members.isNotEmpty) {
-                              // Calculate counts from today's attendance
-                              final today = DateTime.now();
-                              final todayStr = '${today.year}-${today.month}-${today.day}';
-
-                              final todayAttendance = attendanceState is AttendanceLoaded
-                                  ? attendanceState.attendanceList.where((a) {
-                                      final dateStr = '${a.checkInTime.year}-${a.checkInTime.month}-${a.checkInTime.day}';
-                                      return dateStr == todayStr;
-                                    }).toList()
-                                  : <Attendance>[];
-
+                            if (memberState is MemberLoaded) {
                               final memberById = {
                                 for (final m in memberState.members) m.id: m,
                               };
-
-                              for (final a in todayAttendance) {
-                                final member = memberById[a.memberId];
-                                if (member == null) continue;
-                                if (member.type == MemberType.universityStudent) {
-                                  universityCount++;
-                                } else if (member.type == MemberType.graduate) {
-                                  graduateCount++;
-                                }
-                              }
+                              return ListView.builder(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                itemCount: weekAttendance.length,
+                                itemBuilder: (context, index) {
+                                  final attendance = weekAttendance[index];
+                                  final member =
+                                      memberById[attendance.memberId] ??
+                                          Member(
+                                            id: '',
+                                            firstName: l10n.unknown,
+                                            lastName: '',
+                                            code: '',
+                                            type: MemberType.universityStudent,
+                                            createdAt: DateTime.now(),
+                                          );
+                                  return _buildRecentMemberCard(
+                                      member, attendance);
+                                },
+                              );
                             }
-
-                            return Row(
-                              children: [
-                                Expanded(
-                                  child: _buildStatCard(
-                                    context,
-                                    l10n.totalAttendance,
-                                    totalAttendance.toString(),
-                                    Icons.people,
-                                    Colors.blue,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: _buildStatCard(
-                                    context,
-                                    l10n.universityStudents,
-                                    universityCount.toString(),
-                                    Icons.school,
-                                    Colors.green,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: _buildStatCard(
-                                    context,
-                                    l10n.graduates,
-                                    graduateCount.toString(),
-                                    Icons.work,
-                                    Colors.orange,
-                                  ),
-                                ),
-                              ],
-                            );
+                            return _buildEmptyRecentList();
                           },
                         );
-                      },
-                    ),
-
-                    const SizedBox(height: 24),
-
-                    // Quick Actions
-                    Text(
-                      l10n.quickActions,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                    ),
-                    const SizedBox(height: 12),
-
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildActionButton(
-                            context,
-                            l10n.scanQr,
-                            Icons.qr_code_scanner,
-                            () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => const QrScannerScreen(),
-                                ),
-                              );
-                            },
-                            Colors.purple,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _buildActionButton(
-                            context,
-                            l10n.manualCheckin,
-                            Icons.edit_note,
-                            () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => const ManualCheckinScreen(),
-                                ),
-                              );
-                            },
-                            Colors.teal,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _buildActionButton(
-                            context,
-                            l10n.addMember,
-                            Icons.person_add,
-                            () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => const AddMemberScreen(),
-                                ),
-                              );
-                            },
-                            Colors.indigo,
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 24),
-
-                    // Recently Registered
-                    Text(
-                      l10n.recentlyRegistered,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                    ),
-                    const SizedBox(height: 12),
-
-                    BlocBuilder<AttendanceBloc, AttendanceState>(
-                      builder: (context, attendanceState) {
-                        if (attendanceState is AttendanceLoaded) {
-                          final today = DateTime.now();
-                          final todayAttendance = attendanceState.attendanceList.where((a) {
-                            final dateStr = '${a.checkInTime.year}-${a.checkInTime.month}-${a.checkInTime.day}';
-                            final todayStr = '${today.year}-${today.month}-${today.day}';
-                            return dateStr == todayStr;
-                          }).toList();
-
-                          if (todayAttendance.isEmpty) {
-                            return _buildEmptyRecentList();
-                          }
-
-                          return BlocBuilder<MemberBloc, MemberState>(
-                            builder: (context, memberState) {
-                              if (memberState is MemberLoaded) {
-                                return ListView.builder(
-                                  shrinkWrap: true,
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  itemCount: todayAttendance.length,
-                                  itemBuilder: (context, index) {
-                                    final attendance = todayAttendance[index];
-                                    final member = memberState.members.firstWhere(
-                                      (m) => m.id == attendance.memberId,
-                                      orElse: () => memberState.members.isNotEmpty
-                                          ? memberState.members.first
-                                          : Member(
-                                              id: '',
-                                              firstName: l10n.unknown,
-                                              lastName: '',
-                                              code: '',
-                                              type: MemberType.universityStudent,
-                                              createdAt: DateTime.now(),
-                                            ),
-                                    );
-                                    return _buildRecentMemberCard(member, attendance);
-                                  },
-                                );
-                              }
-                              return _buildEmptyRecentList();
-                            },
-                          );
-                        }
-                        return _buildEmptyRecentList();
-                      },
-                    ),
-                  ],
-                ),
+                      }
+                      return _buildEmptyRecentList();
+                    },
+                  ),
+                ],
               ),
+            ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          border: const Border(top: BorderSide(color: AppColors.border)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.04),
+              blurRadius: 12,
+              offset: const Offset(0, -4),
             ),
           ],
         ),
-      ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _selectedIndex,
-        onTap: (index) async {
-          if (index == 0) {
-            setState(() => _selectedIndex = 0);
-            return;
-          }
-          Widget? destination;
-          if (index == 1) {
-            destination = const WeeklyAttendanceSheetScreen();
-          } else if (index == 2) {
-            destination = const QrScannerScreen();
-          } else if (index == 3) {
-            destination = const ReportsScreen();
-          } else if (index == 4) {
-            destination = const SettingsScreen();
-          }
-          if (destination != null) {
-            setState(() => _selectedIndex = index);
-            await Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => destination!),
-            );
-            if (mounted) {
+        child: BottomNavigationBar(
+          currentIndex: _selectedIndex,
+          elevation: 0,
+          backgroundColor: Colors.transparent,
+          onTap: (index) async {
+            if (index == 0) {
               setState(() => _selectedIndex = 0);
+              return;
             }
-          } else {
-            setState(() => _selectedIndex = index);
-          }
-        },
-        type: BottomNavigationBarType.fixed,
-        items: [
-          BottomNavigationBarItem(
-            icon: const Icon(Icons.home),
-            label: l10n.navHome,
-          ),
-          BottomNavigationBarItem(
-            icon: const Icon(Icons.event),
-            label: l10n.navMeetings,
-          ),
-          BottomNavigationBarItem(
-            icon: const Icon(Icons.qr_code_scanner),
-            label: l10n.navScan,
-          ),
-          BottomNavigationBarItem(
-            icon: const Icon(Icons.bar_chart),
-            label: l10n.navReports,
-          ),
-          BottomNavigationBarItem(
-            icon: const Icon(Icons.settings),
-            label: l10n.navSettings,
-          ),
-        ],
+            Widget? destination;
+            if (index == 1) {
+              destination = const WeeklyAttendanceSheetScreen();
+            } else if (index == 2) {
+              destination = const QrScannerScreen();
+            } else if (index == 3) {
+              destination = const ReportsScreen();
+            } else if (index == 4) {
+              destination = const SettingsScreen();
+            }
+            if (destination != null) {
+              setState(() => _selectedIndex = index);
+              await Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => destination!),
+              );
+              if (mounted) {
+                setState(() => _selectedIndex = 0);
+              }
+            } else {
+              setState(() => _selectedIndex = index);
+            }
+          },
+          type: BottomNavigationBarType.fixed,
+          items: [
+            BottomNavigationBarItem(
+              icon: const Icon(Icons.home_rounded),
+              label: l10n.navHome,
+            ),
+            BottomNavigationBarItem(
+              icon: const Icon(Icons.event_rounded),
+              label: l10n.navMeetings,
+            ),
+            BottomNavigationBarItem(
+              icon: const Icon(Icons.qr_code_scanner_rounded),
+              label: l10n.navScan,
+            ),
+            BottomNavigationBarItem(
+              icon: const Icon(Icons.bar_chart_rounded),
+              label: l10n.navReports,
+            ),
+            BottomNavigationBarItem(
+              icon: const Icon(Icons.settings_rounded),
+              label: l10n.navSettings,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -417,22 +452,37 @@ class _DashboardScreenState extends State<DashboardScreen> {
     String value,
     IconData icon,
     Color color,
+    Color softColor,
   ) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withOpacity(0.3)),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border),
+        boxShadow: [
+          BoxShadow(
+            color: color.withOpacity(0.06),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         children: [
-          Icon(icon, color: color, size: 32),
-          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: softColor,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: color, size: 22),
+          ),
+          const SizedBox(height: 10),
           Text(
             value,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: color,
+                  color: AppColors.textPrimary,
                   fontWeight: FontWeight.bold,
                 ),
           ),
@@ -440,9 +490,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Text(
             title,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: color.withOpacity(0.8),
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w500,
                 ),
             textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
@@ -456,27 +509,40 @@ class _DashboardScreenState extends State<DashboardScreen> {
     VoidCallback onTap,
     Color color,
   ) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, color: Colors.white, size: 32),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                  ),
-            ),
-          ],
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 18),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: [
+              BoxShadow(
+                color: color.withOpacity(0.28),
+                blurRadius: 12,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: Column(
+            children: [
+              Icon(icon, color: Colors.white, size: 28),
+              const SizedBox(height: 8),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -484,29 +550,37 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildEmptyRecentList() {
     return Container(
-      padding: const EdgeInsets.all(32),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
       decoration: BoxDecoration(
-        color: Colors.grey[100],
-        borderRadius: BorderRadius.circular(16),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border),
       ),
-      child: Center(
-        child: Column(
-          children: [
-            Icon(
-              Icons.people_outline,
-              size: 48,
-              color: Colors.grey[400],
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: const BoxDecoration(
+              color: AppColors.primarySoft,
+              shape: BoxShape.circle,
             ),
-            const SizedBox(height: 12),
-            Text(
-              context.l10n.noRegisteredYet,
-              style: TextStyle(
-                color: Colors.grey[600],
-                fontSize: 16,
-              ),
+            child: const Icon(
+              Icons.people_outline_rounded,
+              size: 32,
+              color: AppColors.primary,
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            context.l10n.noRegisteredYet,
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -515,30 +589,34 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final l10n = context.l10n;
     final timeFormat = DateFormat('HH:mm', l10n.localeName);
     final formattedTime = timeFormat.format(attendance.checkInTime);
+    final isStudent = member.type == MemberType.universityStudent;
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: 10),
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: member.type == MemberType.universityStudent
-              ? Colors.green.withOpacity(0.2)
-              : Colors.orange.withOpacity(0.2),
+          backgroundColor:
+              isStudent ? AppColors.emeraldSoft : AppColors.amberSoft,
           child: Icon(
-            member.type == MemberType.universityStudent
-                ? Icons.school
-                : Icons.work,
-            color: member.type == MemberType.universityStudent
-                ? Colors.green
-                : Colors.orange,
+            isStudent ? Icons.school_rounded : Icons.work_rounded,
+            color: isStudent ? AppColors.emerald : AppColors.amber,
+            size: 20,
           ),
         ),
-        title: Text(member.fullName),
-        subtitle: Text(
-          '${member.type == MemberType.universityStudent ? l10n.university : l10n.graduate} - $formattedTime',
+        title: Text(
+          member.fullName,
+          style: const TextStyle(
+            fontWeight: FontWeight.w600,
+            color: AppColors.textPrimary,
+          ),
         ),
-        trailing: Icon(
-          Icons.check_circle,
-          color: Colors.green,
+        subtitle: Text(
+          '${isStudent ? l10n.university : l10n.graduate} • $formattedTime',
+          style: const TextStyle(color: AppColors.textSecondary),
+        ),
+        trailing: const Icon(
+          Icons.check_circle_rounded,
+          color: AppColors.emerald,
         ),
       ),
     );

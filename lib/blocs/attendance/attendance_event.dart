@@ -35,3 +35,16 @@ class LoadAttendanceByMember extends AttendanceEvent {
   @override
   List<Object?> get props => [memberId];
 }
+
+class RemoveAttendanceForWeek extends AttendanceEvent {
+  final String memberId;
+  final DateTime friday;
+
+  const RemoveAttendanceForWeek({
+    required this.memberId,
+    required this.friday,
+  });
+
+  @override
+  List<Object?> get props => [memberId, friday];
+}
