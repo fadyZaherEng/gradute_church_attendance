@@ -7,6 +7,7 @@ import 'blocs/attendance/attendance_bloc.dart';
 import 'blocs/locale/locale_cubit.dart';
 import 'blocs/meeting/meeting_bloc.dart';
 import 'blocs/member/member_bloc.dart';
+import 'blocs/theme/theme_cubit.dart';
 import 'l10n/l10n_extension.dart';
 import 'screens/splash_screen.dart';
 import 'services/hive_service.dart';
@@ -23,14 +24,12 @@ void main() async {
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  static const Color primaryBlue = Color(0xFF0D47A1);
-  static const Color accentGold = Color(0xFFF5B942);
-
   @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
         BlocProvider(create: (context) => LocaleCubit()),
+        BlocProvider(create: (context) => ThemeCubit()),
         BlocProvider(create: (context) => MemberBloc()),
         BlocProvider(create: (context) => MeetingBloc()),
         BlocProvider(create: (context) => AttendanceBloc()),
@@ -38,14 +37,20 @@ class MyApp extends StatelessWidget {
       ],
       child: BlocBuilder<LocaleCubit, Locale>(
         builder: (context, locale) {
-          return MaterialApp(
-            onGenerateTitle: (context) => context.l10n.appTitle,
-            debugShowCheckedModeBanner: false,
-            locale: locale,
-            supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            theme: AppTheme.lightTheme,
-            home: const SplashScreen(),
+          return BlocBuilder<ThemeCubit, ThemeMode>(
+            builder: (context, themeMode) {
+              return MaterialApp(
+                onGenerateTitle: (context) => context.l10n.appTitle,
+                debugShowCheckedModeBanner: false,
+                locale: locale,
+                themeMode: themeMode,
+                supportedLocales: AppLocalizations.supportedLocales,
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                theme: AppTheme.lightTheme,
+                darkTheme: AppTheme.darkTheme,
+                home: const SplashScreen(),
+              );
+            },
           );
         },
       ),

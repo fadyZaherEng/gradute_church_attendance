@@ -58,7 +58,6 @@
   "code": "الكود",
   "type": "الفئة",
   "notes": "ملاحظات",
-
   "firstName": "الاسم الأول",
   "firstNameRequired": "يرجى إدخال الاسم الأول",
   "lastName": "اسم العائلة",
@@ -73,7 +72,6 @@
   "saveAndGenerateQr": "حفظ وتوليد كود QR",
   "memberCodeLabel": "كود العضو: {code}",
   "addAnother": "إضافة آخر",
-
   "accountsManagementTab": "إدارة الحسابات",
   "servantsPermissionsTab": "صلاحيات الخدام",
   "meetingYouthTab": "شباب الاجتماع",
@@ -101,7 +99,6 @@
   "register": "تسجيل",
   "checkInSuccessTitle": "تم التسجيل بنجاح",
   "checkInSuccessMessage": "تم تسجيل حضور {name}\n{memberType}",
-
   "unableToOpenWhatsApp": "تعذر فتح واتساب",
   "memberQrCode": "كود العضو",
   "birthDate": "الميلاد",
@@ -170,5 +167,9 @@
   "chooseFromGallery": "اختيار من المعرض",
   "takePhoto": "التقاط صورة بالكاميرا",
   "removePhoto": "إزالة الصورة",
-  "photoPickError": "تعذر اختيار الصورة"
+  "photoPickError": "تعذر اختيار الصورة",
+  "appearance": "المظهر",
+  "darkMode": "الوضع الداكن",
+  "darkModeSubtitle": "التبديل بين المظهر الفاتح والداكن",
+  "exportError": "تعذر التصدير: {error}"
 }

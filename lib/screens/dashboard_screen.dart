@@ -45,7 +45,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final formattedDate = dateFormatter.format(currentFriday);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.bgColor,
       body: Column(
         children: [
           // Header
@@ -213,7 +213,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   totalAttendance.toString(),
                                   Icons.people_rounded,
                                   AppColors.primary,
-                                  AppColors.primarySoft,
+                                  context.primarySoftColor,
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -224,7 +224,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   universityCount.toString(),
                                   Icons.school_rounded,
                                   AppColors.emerald,
-                                  AppColors.emeraldSoft,
+                                  context.emeraldSoftColor,
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -235,7 +235,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   graduateCount.toString(),
                                   Icons.work_rounded,
                                   AppColors.amber,
-                                  AppColors.amberSoft,
+                                  context.amberSoftColor,
                                 ),
                               ),
                             ],
@@ -251,7 +251,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   Text(
                     l10n.quickActions,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: AppColors.textPrimary,
+                          color: context.textPrimary,
                           fontWeight: FontWeight.bold,
                         ),
                   ),
@@ -340,7 +340,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   Text(
                     l10n.recentlyRegistered,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: AppColors.textPrimary,
+                          color: context.textPrimary,
                           fontWeight: FontWeight.bold,
                         ),
                   ),
@@ -400,8 +400,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          border: const Border(top: BorderSide(color: AppColors.border)),
+          color: context.surfaceColor,
+          border: Border(top: BorderSide(color: context.borderColor)),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.04),
@@ -481,9 +481,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: context.borderColor),
         boxShadow: [
           BoxShadow(
             color: color.withOpacity(0.06),
@@ -506,7 +506,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Text(
             value,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: AppColors.textPrimary,
+                  color: context.textPrimary,
                   fontWeight: FontWeight.bold,
                 ),
           ),
@@ -514,7 +514,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Text(
             title,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: context.textSecondary,
                   fontWeight: FontWeight.w500,
                 ),
             textAlign: TextAlign.center,
@@ -577,16 +577,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: context.borderColor),
       ),
       child: Column(
         children: [
           Container(
             padding: const EdgeInsets.all(14),
-            decoration: const BoxDecoration(
-              color: AppColors.primarySoft,
+            decoration: BoxDecoration(
+              color: context.primarySoftColor,
               shape: BoxShape.circle,
             ),
             child: const Icon(
@@ -598,8 +598,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
           const SizedBox(height: 12),
           Text(
             context.l10n.noRegisteredYet,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
+            style: TextStyle(
+              color: context.textSecondary,
               fontSize: 15,
               fontWeight: FontWeight.w500,
             ),
@@ -636,14 +636,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
         title: Text(
           member.fullName,
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
+            color: context.textPrimary,
           ),
         ),
         subtitle: Text(
           '${isStudent ? l10n.university : l10n.graduate} • $formattedTime',
-          style: const TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(color: context.textSecondary),
         ),
         trailing: const Icon(
           Icons.check_circle_rounded,

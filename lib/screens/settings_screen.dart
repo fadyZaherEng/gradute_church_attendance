@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../blocs/locale/locale_cubit.dart';
+import '../blocs/theme/theme_cubit.dart';
 import '../l10n/l10n_extension.dart';
 import '../services/hive_service.dart';
 import '../theme/app_theme.dart';
@@ -15,6 +16,9 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final currentLocale = context.watch<LocaleCubit>().state;
+    final themeMode = context.watch<ThemeCubit>().state;
+    final isDark = themeMode == ThemeMode.dark ||
+        (themeMode == ThemeMode.system && context.isDark);
 
     return Scaffold(
       appBar: AppBar(
@@ -63,6 +67,44 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Appearance Section
+          Text(
+            l10n.appearance,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: Theme.of(context).colorScheme.primary,
+                  fontWeight: FontWeight.bold,
+                ),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            child: SwitchListTile(
+              secondary: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: context.primarySoftColor,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+                  color: isDark ? AppColors.gold : AppColors.primary,
+                ),
+              ),
+              title: Text(
+                l10n.darkMode,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: Text(
+                l10n.darkModeSubtitle,
+                style: TextStyle(color: context.textSecondary, fontSize: 12),
+              ),
+              value: isDark,
+              onChanged: (value) {
+                context.read<ThemeCubit>().toggleDarkMode(value);
+              },
             ),
           ),
           const SizedBox(height: 16),

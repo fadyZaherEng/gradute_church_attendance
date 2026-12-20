@@ -166,8 +166,8 @@ class _CodeCheckinScreenState extends State<CodeCheckinScreen> {
                     children: [
                       Container(
                         padding: const EdgeInsets.all(14),
-                        decoration: const BoxDecoration(
-                          color: AppColors.primarySoft,
+                        decoration: BoxDecoration(
+                          color: context.primarySoftColor,
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
@@ -180,10 +180,10 @@ class _CodeCheckinScreenState extends State<CodeCheckinScreen> {
                       Text(
                         l10n.enterMemberCode,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
+                          color: context.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 18),
@@ -283,9 +283,9 @@ class _CodeCheckinScreenState extends State<CodeCheckinScreen> {
                           ),
                           title: Text(
                             matched.fullName,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary,
+                              color: context.textPrimary,
                             ),
                           ),
                           subtitle: Text(

@@ -95,7 +95,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: context.bgColor,
         body: SingleChildScrollView(
           child: Column(
             children: [
@@ -188,7 +188,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 .titleLarge
                                 ?.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: AppColors.textPrimary,
+                                  color: context.textPrimary,
                                 ),
                             textAlign: TextAlign.center,
                           ),
@@ -298,8 +298,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                   Text(
                                     l10n.rememberMe,
-                                    style: const TextStyle(
-                                      color: AppColors.textPrimary,
+                                    style: TextStyle(
+                                      color: context.textPrimary,
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),

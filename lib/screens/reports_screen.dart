@@ -7,6 +7,7 @@ import '../blocs/member/member_bloc.dart';
 import '../l10n/l10n_extension.dart';
 import '../models/attendance.dart';
 import '../models/member.dart';
+import '../services/export_service.dart';
 import '../utils/meeting_date_utils.dart';
 
 class ReportsScreen extends StatefulWidget {
@@ -19,6 +20,7 @@ class ReportsScreen extends StatefulWidget {
 class _ReportsScreenState extends State<ReportsScreen> {
   DateTime? _startDate;
   DateTime? _endDate;
+  bool _isExporting = false;
 
   @override
   void initState() {
@@ -61,18 +63,77 @@ class _ReportsScreenState extends State<ReportsScreen> {
     }
   }
 
-  void _exportToExcel() {
-    // TODO: Implement Excel export
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(context.l10n.exportingExcel)),
-    );
+  Future<void> _exportToExcel(
+    List<Member> members,
+    List<Attendance> attendanceList,
+  ) async {
+    if (_isExporting) return;
+    if (members.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.noMembers)),
+      );
+      return;
+    }
+
+    setState(() => _isExporting = true);
+    final l10n = context.l10n;
+    try {
+      final latestFriday = MeetingDateUtils.getFridayForDate();
+      await ExportService.exportAbsenceExcel(
+        members: members,
+        attendanceList: attendanceList,
+        startDate: _startDate ?? latestFriday,
+        endDate: _endDate ?? latestFriday,
+        l10n: l10n,
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.exportError(e.toString()))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
+    }
   }
 
-  void _exportToPDF() {
-    // TODO: Implement PDF export
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(context.l10n.exportingPdf)),
-    );
+  Future<void> _exportToPDF(
+    List<Member> members,
+    List<Attendance> attendanceList,
+    _ReportStatistics stats,
+  ) async {
+    if (_isExporting) return;
+    if (members.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.noMembers)),
+      );
+      return;
+    }
+
+    setState(() => _isExporting = true);
+    final l10n = context.l10n;
+    try {
+      final latestFriday = MeetingDateUtils.getFridayForDate();
+      await ExportService.exportFullReportPdf(
+        members: members,
+        attendanceList: attendanceList,
+        startDate: _startDate ?? latestFriday,
+        endDate: _endDate ?? latestFriday,
+        totalAttendance: stats.totalAttendance,
+        attendancePercentage: stats.attendancePercentage,
+        universityCount: stats.universityCount,
+        graduateCount: stats.graduateCount,
+        l10n: l10n,
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.exportError(e.toString()))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
+    }
   }
 
   @override
@@ -232,14 +293,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       l10n.exportAbsenceExcel,
                       Icons.table_chart,
                       Colors.green,
-                      _exportToExcel,
+                      () => _exportToExcel(members, filteredAttendance),
                     ),
                     const SizedBox(height: 12),
                     _buildExportButton(
                       l10n.exportFullReportPdf,
                       Icons.picture_as_pdf,
                       Colors.red,
-                      _exportToPDF,
+                      () => _exportToPDF(members, filteredAttendance, stats),
                     ),
                     const SizedBox(height: 24),
 

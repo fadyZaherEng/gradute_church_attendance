@@ -258,5 +258,16 @@
   "chooseFromGallery": "Choose from Gallery",
   "takePhoto": "Take a Photo",
   "removePhoto": "Remove Photo",
-  "photoPickError": "Unable to pick photo"
+  "photoPickError": "Unable to pick photo",
+  "appearance": "Appearance",
+  "darkMode": "Dark Mode",
+  "darkModeSubtitle": "Switch between light and dark theme",
+  "exportError": "Export failed: {error}",
+  "@exportError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

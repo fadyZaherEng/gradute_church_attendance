@@ -7,6 +7,7 @@ import '../blocs/member/member_bloc.dart';
 import '../l10n/l10n_extension.dart';
 import '../models/attendance.dart';
 import '../models/member.dart';
+import '../services/export_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/meeting_date_utils.dart';
 import '../widgets/member_avatar.dart';
@@ -111,11 +112,38 @@ class _WeeklyAttendanceSheetScreenState
     }
   }
 
-  void _exportToExcel() {
-    // TODO: Implement Excel export
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(context.l10n.exportingExcel)),
-    );
+  Future<void> _exportToExcel() async {
+    final l10n = context.l10n;
+    final memberState = context.read<MemberBloc>().state;
+    final attendanceState = context.read<AttendanceBloc>().state;
+
+    final members =
+        memberState is MemberLoaded ? memberState.members : <Member>[];
+    final attendanceList = attendanceState is AttendanceLoaded
+        ? attendanceState.attendanceList
+        : <Attendance>[];
+
+    if (members.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.noMembers)),
+      );
+      return;
+    }
+
+    try {
+      await ExportService.exportWeeklySheetExcel(
+        members: members,
+        attendanceList: attendanceList,
+        fridays: _getFridaysInRange(),
+        l10n: l10n,
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.exportError(e.toString()))),
+        );
+      }
+    }
   }
 
   @override
@@ -170,8 +198,8 @@ class _WeeklyAttendanceSheetScreenState
                     padding: const EdgeInsets.symmetric(
                         horizontal: 14, vertical: 14),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      border: Border.all(color: AppColors.border),
+                      color: context.surfaceColor,
+                      border: Border.all(color: context.borderColor),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Row(
@@ -187,8 +215,8 @@ class _WeeklyAttendanceSheetScreenState
                           _startDate != null && _endDate != null
                               ? '${DateFormat('dd/MM').format(_startDate!)} - ${DateFormat('dd/MM').format(_endDate!)}'
                               : l10n.selectPeriod,
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
+                          style: TextStyle(
+                            color: context.textPrimary,
                             fontWeight: FontWeight.w600,
                             fontSize: 13,
                           ),
@@ -238,15 +266,15 @@ class _WeeklyAttendanceSheetScreenState
                       child: SingleChildScrollView(
                         child: Container(
                           decoration: BoxDecoration(
-                            color: AppColors.surface,
+                            color: context.surfaceColor,
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: AppColors.border),
+                            border: Border.all(color: context.borderColor),
                           ),
                           child: DataTable(
                             columnSpacing: 20,
                             horizontalMargin: 14,
                             headingRowColor: MaterialStateProperty.all(
-                              AppColors.primarySoft,
+                              context.primarySoftColor,
                             ),
                             columns: [
                               DataColumn(
@@ -304,20 +332,19 @@ class _WeeklyAttendanceSheetScreenState
                                               children: [
                                                 Text(
                                                   member.fullName,
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                     fontWeight: FontWeight.w600,
-                                                    color:
-                                                        AppColors.textPrimary,
+                                                    color: context.textPrimary,
                                                   ),
                                                   overflow:
                                                       TextOverflow.ellipsis,
                                                 ),
                                                 Text(
                                                   member.code,
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                     fontSize: 12,
                                                     color:
-                                                        AppColors.textSecondary,
+                                                        context.textSecondary,
                                                   ),
                                                 ),
                                               ],
@@ -338,11 +365,11 @@ class _WeeklyAttendanceSheetScreenState
                                       Container(
                                         padding: const EdgeInsets.all(3),
                                         decoration: BoxDecoration(
-                                          color: AppColors.background,
+                                          color: context.bgColor,
                                           borderRadius:
                                               BorderRadius.circular(10),
                                           border: Border.all(
-                                              color: AppColors.border),
+                                              color: context.borderColor),
                                         ),
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
