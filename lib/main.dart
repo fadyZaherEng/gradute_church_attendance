@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -8,6 +9,7 @@ import 'blocs/locale/locale_cubit.dart';
 import 'blocs/meeting/meeting_bloc.dart';
 import 'blocs/member/member_bloc.dart';
 import 'blocs/theme/theme_cubit.dart';
+import 'firebase_options.dart';
 import 'l10n/l10n_extension.dart';
 import 'screens/splash_screen.dart';
 import 'services/hive_service.dart';
@@ -18,6 +20,11 @@ void main() async {
   await initializeDateFormatting('ar', null);
   await initializeDateFormatting('en', null);
   await HiveService.init();
+
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
   runApp(const MyApp());
 }
 
