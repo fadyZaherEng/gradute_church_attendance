@@ -1,5 +1,8 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:hive/hive.dart';
 
 import '../l10n/l10n_extension.dart';
 import '../services/hive_service.dart';
@@ -10,7 +13,7 @@ class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
   static const String rememberMeKey = 'remember_me';
-  static const String adminUsername = 'fady Zaher';
+  static const String adminUsername = 'fady';
   static const String adminPassword = r'Admin@123';
 
   static bool isRemembered() {
@@ -35,6 +38,28 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
   bool _isLoading = false;
   String? _errorMessage;
+
+  @override
+  void didChangeDependencies() async {
+    super.didChangeDependencies();
+
+    //encrypt data as example for secure
+    final encryptionKey = generateEncryptionKey();
+    var secureDataBox = await Hive.openBox(
+      "admin_data",
+      encryptionCipher: HiveAesCipher(
+        encryptionKey,
+      ),
+    );
+    secureDataBox.put("user_name", _usernameController.text);
+    secureDataBox.put("user_pass", _passwordController.text);
+  }
+
+  Uint8List generateEncryptionKey() {
+    Random random = Random.secure();
+    final key = List<int>.generate(32, (index) => random.nextInt(256));
+    return Uint8List.fromList(key);
+  }
 
   @override
   void dispose() {
@@ -67,8 +92,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     try {
-      await HiveService.settingsBox
-          .put(LoginScreen.rememberMeKey, _rememberMe);
+      await HiveService.settingsBox.put(LoginScreen.rememberMeKey, _rememberMe);
     } catch (_) {
       // Ignore persistence error and proceed to dashboard
     }
@@ -193,7 +217,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 22),
-
                           if (_errorMessage != null) ...[
                             Container(
                               padding: const EdgeInsets.symmetric(
@@ -229,7 +252,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             const SizedBox(height: 16),
                           ],
-
                           TextFormField(
                             controller: _usernameController,
                             textInputAction: TextInputAction.next,
@@ -245,7 +267,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             },
                           ),
                           const SizedBox(height: 16),
-
                           TextFormField(
                             controller: _passwordController,
                             obscureText: _obscurePassword,
@@ -275,7 +296,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             },
                           ),
                           const SizedBox(height: 10),
-
                           InkWell(
                             onTap: () {
                               setState(() {
@@ -308,7 +328,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                           const SizedBox(height: 18),
-
                           ElevatedButton.icon(
                             onPressed: _isLoading ? null : _submit,
                             icon: _isLoading
@@ -323,8 +342,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 : const Icon(Icons.login_rounded),
                             label: Text(l10n.signIn),
                             style: ElevatedButton.styleFrom(
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 15),
+                              padding: const EdgeInsets.symmetric(vertical: 15),
                             ),
                           ),
                         ],
