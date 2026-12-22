@@ -113,12 +113,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           const SizedBox(height: 4),
                           Text(
                             '${l10n.fridayMeeting} • $formattedDate',
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
-                                ?.copyWith(
-                                  color: Colors.white.withOpacity(0.88),
-                                ),
+                            style:
+                                Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: Colors.white.withOpacity(0.88),
+                                    ),
                           ),
                         ],
                       ),
@@ -326,6 +324,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               MaterialPageRoute(
                                 builder: (context) => const AddMemberScreen(),
                               ),
+                            ).then(
+                              (value) {
+                                context.read<MemberBloc>().add(LoadMembers());
+                              },
                             );
                           },
                           AppColors.amber,
