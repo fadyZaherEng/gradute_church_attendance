@@ -268,6 +268,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               MaterialPageRoute(
                                 builder: (context) => const QrScannerScreen(),
                               ),
+                            ).then(
+                              (value) {
+                                context.read<MemberBloc>().add(LoadMembers());
+                              },
                             );
                           },
                           AppColors.primary,
@@ -285,6 +289,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               MaterialPageRoute(
                                 builder: (context) => const CodeCheckinScreen(),
                               ),
+                            ).then(
+                              (value) {
+                                context.read<MemberBloc>().add(LoadMembers());
+                              },
                             );
                           },
                           AppColors.primaryLight,
@@ -307,6 +315,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 builder: (context) =>
                                     const ManualCheckinScreen(),
                               ),
+                            ).then(
+                              (value) {
+                                context.read<MemberBloc>().add(LoadMembers());
+                              },
                             );
                           },
                           AppColors.emerald,
