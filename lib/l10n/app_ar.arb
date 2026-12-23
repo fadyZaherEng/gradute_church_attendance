@@ -171,5 +171,9 @@
   "appearance": "المظهر",
   "darkMode": "الوضع الداكن",
   "darkModeSubtitle": "التبديل بين المظهر الفاتح والداكن",
-  "exportError": "تعذر التصدير: {error}"
+  "exportError": "تعذر التصدير: {error}",
+  "topMembersTitle": "أكثر 3 أعضاء حضوراً",
+  "topMembersSubtitle": "الأكثر مثالية وانتظاماً في الحضور",
+  "topMembersEmpty": "لا توجد سجلات حضور حتى الآن",
+  "attendanceCount": "{count} مرات حضور"
 }

@@ -269,5 +269,16 @@
         "type": "String"
       }
     }
+  },
+  "topMembersTitle": "Top 3 Attendees",
+  "topMembersSubtitle": "Most consistent and ideal members",
+  "topMembersEmpty": "No attendance records yet",
+  "attendanceCount": "{count} attendances",
+  "@attendanceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }
